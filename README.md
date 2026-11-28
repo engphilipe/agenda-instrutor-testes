@@ -3,6 +3,10 @@
 Aplicativo multiplataforma (**Android** e **Web**) feito em **Flutter/Dart** para o **instrutor de direção
 organizar a agenda de aulas**: definir os horários em que atende, lançar e cancelar aulas e cadastrar os veículos.
 
+**Versão web publicada:** https://engphilipe.github.io/agenda-instrutor-flutter/ — gerada e publicada
+automaticamente a cada push na `main` pelo workflow `.github/workflows/pages.yml` (que também roda
+`flutter analyze` e `flutter test`).
+
 - **Banco remoto:** PostgreSQL real (Supabase), acessado por **requisições HTTP** à API REST (PostgREST) e à API de
   autenticação — `GET`, `POST`, `PUT`, `PATCH` e `DELETE`.
 - **Persistência local:** **SharedPreferences** (sessão) e **SQLite** (cópia das consultas para usar sem internet
