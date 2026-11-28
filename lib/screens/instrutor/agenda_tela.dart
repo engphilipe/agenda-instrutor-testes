@@ -12,14 +12,12 @@ import '../../models/modelos.dart';
 import '../../state/sessao.dart';
 import '../../theme/tema.dart';
 import '../../widgets/comuns.dart';
-import '../aluno/minhas_aulas_tela.dart' show ChipStatus;
 
 class _Dia {
-  const _Dia(this.grade, this.aulas, this.status, this.pendentes, this.salvoEm);
+  const _Dia(this.grade, this.aulas, this.pendentes, this.salvoEm);
 
   final List<Horario> grade;
   final List<Aula> aulas;
-  final String status;
 
   /// Aulas lançadas sem internet que ainda não chegaram ao servidor (todas as datas).
   final List<AulaPendente> pendentes;
@@ -51,7 +49,7 @@ class _AgendaTelaState extends State<AgendaTela> {
     if (envio.enviadas > 0 && mounted) {
       mostrarMensagem(context, '${envio.enviadas} aula(s) lançada(s) sem internet foram enviadas.');
     }
-    final (regras, excecoes, aulas, perfil) = await (
+    final (regras, excecoes, aulas) = await (
       agenda.regras(id),
       agenda.excecoes(id, _dia, _dia),
       aulasService.doInstrutor(
@@ -59,7 +57,6 @@ class _AgendaTelaState extends State<AgendaTela> {
             paraInstante(_dia, 0),
             paraInstante(somarDias(_dia, 1), 0),
           ),
-      agenda.perfilProfissional(id),
     ).wait;
     final ocupados = [
       for (final a in aulas.dados.where((a) => a.status != StatusAula.cancelada))
@@ -72,11 +69,10 @@ class _AgendaTelaState extends State<AgendaTela> {
       ocupados: ocupados,
       agora: DateTime.now(),
     );
-    final salvos = [regras.salvoEm, excecoes.salvoEm, aulas.salvoEm, perfil.salvoEm].whereType<DateTime>();
+    final salvos = [regras.salvoEm, excecoes.salvoEm, aulas.salvoEm].whereType<DateTime>();
     return _Dia(
       grade,
       aulas.dados,
-      perfil.dados.status,
       await sincronizacao.pendentes(id),
       salvos.isEmpty ? null : salvos.reduce((a, b) => a.isBefore(b) ? a : b),
     );
@@ -133,7 +129,6 @@ class _AgendaTelaState extends State<AgendaTela> {
                       enviar: () => _enviarPendentes(recarregar),
                       aoMudar: recarregar,
                     ),
-                  if (dia.status != 'aprovado') _AvisoVerificacao(dia.status),
                   Text(formatarData(_dia), style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
                   for (final h in dia.grade)
@@ -199,27 +194,6 @@ class _BotaoDia extends StatelessWidget {
                   style: const TextStyle(fontSize: 12)),
               Text('${dia.day}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             ],
-          ),
-        ),
-      );
-}
-
-class _AvisoVerificacao extends StatelessWidget {
-  const _AvisoVerificacao(this.status);
-
-  final String status;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Card(
-          child: ListTile(
-            leading: const Icon(Icons.info_outline, color: Cores.nota),
-            title: Text(status == 'recusado' ? 'Cadastro recusado' : 'Cadastro em análise'),
-            subtitle: const Text(
-              'Você ainda não aparece na busca dos alunos, mas já pode organizar '
-              'sua agenda e lançar aulas.',
-            ),
           ),
         ),
       );
@@ -588,6 +562,29 @@ class _AulasPendentes extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class ChipStatus extends StatelessWidget {
+  const ChipStatus(this.status, {super.key});
+
+  final StatusAula status;
+
+  @override
+  Widget build(BuildContext context) {
+    final cor = switch (status) {
+      StatusAula.confirmada || StatusAula.pendente => Cores.primaria,
+      StatusAula.concluida => Cores.sucesso,
+      StatusAula.cancelada || StatusAula.faltou => Cores.perigoTexto,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: cor.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(nomesStatus[status]!, style: TextStyle(color: cor, fontSize: 12)),
     );
   }
 }

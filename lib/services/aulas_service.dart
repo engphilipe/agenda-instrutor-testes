@@ -6,28 +6,13 @@ import 'api_service.dart';
 /// Resultado de lançar uma aula: enviada ao servidor ou guardada no aparelho.
 enum Lancamento { enviada, guardadaNoAparelho }
 
-/// Aulas do usuário logado. Escrita só por funções do banco (RPC), que aplicam
+/// Aulas do instrutor logado. Escrita só por funções do banco (RPC), que aplicam
 /// as regras: grade, disponibilidade, conflito e prazo de 2 h.
 class AulasService {
   AulasService(this._api, this._pendentes);
 
   final ApiService _api;
   final AulaPendenteRepository _pendentes;
-
-  /// GET /bookings do aluno (com cópia no aparelho para ver sem internet).
-  Future<Consulta<List<Aula>>> doAluno(String alunoId) async {
-    final consulta = await _api.getComCache('/rest/v1/bookings', query: {
-      'select': '*',
-      'student_id': 'eq.$alunoId',
-      'order': 'inicio.desc',
-      'limit': '100',
-    });
-    final aulas = ApiService.lista(consulta.dados, Aula.fromJson);
-    return Consulta(
-      await _comContrapartes(aulas, (a) => a.instrutorId),
-      salvoEm: consulta.salvoEm,
-    );
-  }
 
   /// GET /bookings do instrutor entre dois instantes (inclusive canceladas).
   Future<Consulta<List<Aula>>> doInstrutor(String instrutorId, DateTime de, DateTime ate) async {

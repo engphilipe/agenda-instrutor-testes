@@ -42,13 +42,6 @@ String? validarTelefone(String? valor, {bool opcional = true}) {
   return null;
 }
 
-String? validarCep(String? valor) {
-  final d = somenteDigitos(valor ?? '');
-  if (d.isEmpty) return 'Informe o CEP';
-  if (d.length != 8) return 'CEP com 8 dígitos';
-  return null;
-}
-
 String? Function(String?) limiteDeTexto(int maximo, {bool obrigatorio = false}) =>
     (valor) {
       final v = valor?.trim() ?? '';
@@ -56,16 +49,6 @@ String? Function(String?) limiteDeTexto(int maximo, {bool obrigatorio = false}) 
       if (v.length > maximo) return 'Máximo de $maximo caracteres';
       return null;
     };
-
-/// Valor em reais (ex.: "25" ou "25,50") entre 0 e 1000.
-String? validarTaxa(String? valor) {
-  final v = (valor ?? '').trim().replaceAll(',', '.');
-  if (v.isEmpty) return 'Informe a taxa';
-  final n = double.tryParse(v);
-  if (n == null) return 'Valor inválido';
-  if (n < 0 || n > 1000) return 'Entre R\$ 0 e R\$ 1.000';
-  return null;
-}
 
 /// Modelo do veículo: 2 a 80 caracteres (mesma regra da tabela).
 String? validarModelo(String? valor) {
@@ -84,6 +67,3 @@ String? validarAno(String? valor) {
   if (ano == null || ano < 1980 || ano > maximo) return 'Ano entre 1980 e $maximo';
   return null;
 }
-
-int reaisParaCentavos(String valor) =>
-    (double.parse(valor.trim().replaceAll(',', '.')) * 100).round();

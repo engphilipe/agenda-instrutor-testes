@@ -22,11 +22,10 @@ class Perfil {
         cidadeId: json['cidade_id'] as int?,
       );
 
-  /// Colunas que o próprio usuário pode alterar.
+  /// Colunas alteradas pela tela de perfil.
   Map<String, dynamic> toJson() => {
         'nome': nome,
         'telefone': telefone,
-        'cidade_id': cidadeId,
       };
 
   final String id;

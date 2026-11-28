@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../perfil/perfil_tela.dart';
 import 'agenda_tela.dart';
 import 'semana_padrao_tela.dart';
+import 'veiculos_tela.dart';
 
-/// Área do instrutor: agenda do dia, semana padrão e perfil.
+/// Telas do app: agenda do dia, horários da semana, veículos e perfil.
 class InicioInstrutor extends StatefulWidget {
   const InicioInstrutor({super.key});
 
@@ -20,6 +21,7 @@ class _InicioInstrutorState extends State<InicioInstrutor> {
         body: switch (_aba) {
           0 => const AgendaTela(),
           1 => const SemanaPadraoTela(),
+          2 => const VeiculosTela(),
           _ => const PerfilTela(),
         },
         bottomNavigationBar: NavigationBar(
@@ -35,6 +37,11 @@ class _InicioInstrutorState extends State<InicioInstrutor> {
               icon: Icon(Icons.schedule_outlined),
               selectedIcon: Icon(Icons.schedule),
               label: 'Horários',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.directions_car_outlined),
+              selectedIcon: Icon(Icons.directions_car),
+              label: 'Veículos',
             ),
             NavigationDestination(
               icon: Icon(Icons.person_outline),

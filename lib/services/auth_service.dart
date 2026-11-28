@@ -21,12 +21,12 @@ class AuthService {
     return SessaoAuth.fromAuthResponse(json as Map<String, dynamic>);
   }
 
-  /// O banco cria o perfil (e o registro de instrutor) a partir dos metadados.
+  /// Cria uma conta de instrutor. O banco cria o perfil e o registro de
+  /// instrutor a partir dos metadados.
   Future<SessaoAuth> cadastrar({
     required String nome,
     required String email,
     required String senha,
-    required bool instrutor,
   }) async {
     final json = await _api.post(
       '/auth/v1/signup',
@@ -35,7 +35,7 @@ class AuthService {
         'password': senha,
         'data': {
           'nome': nome.trim(),
-          'role': instrutor ? 'instructor' : 'student',
+          'role': 'instructor',
           'consentimento_versao': Config.versaoTermos,
         },
       },
@@ -52,19 +52,18 @@ class AuthService {
   }
 
   /// Conta de convidado para conhecer o app sem cadastro: o próprio app gera um
-  /// e-mail e uma senha aleatórios e cria uma conta descartável (aluno ou instrutor).
-  Future<SessaoAuth> entrarComoConvidado({required bool instrutor}) {
+  /// e-mail e uma senha aleatórios e cria uma conta descartável.
+  Future<SessaoAuth> entrarComoConvidado() {
     final aleatorio = Random.secure();
     String sorteio(int tamanho, String letras) =>
         List.generate(tamanho, (_) => letras[aleatorio.nextInt(letras.length)]).join();
     const minusculas = 'abcdefghijklmnopqrstuvwxyz0123456789';
     final codigo = sorteio(10, minusculas);
     return cadastrar(
-      nome: instrutor ? 'Instrutor convidado' : 'Aluno convidado',
+      nome: 'Instrutor convidado',
       email: 'convidado-$codigo@$dominioConvidado',
       // Letras e números: passa na mesma regra de senha do cadastro.
       senha: '${sorteio(20, '${minusculas}ABCDEFGHIJKLMNOPQRSTUVWXYZ')}a1',
-      instrutor: instrutor,
     );
   }
 

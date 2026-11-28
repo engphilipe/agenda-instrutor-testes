@@ -18,7 +18,6 @@ class _CadastroTelaState extends State<CadastroTela> {
   final _email = TextEditingController();
   final _senha = TextEditingController();
   final _confirmacao = TextEditingController();
-  bool _instrutor = false;
   bool _aceitouTermos = false;
   bool _tentouEnviar = false;
   bool _ocupado = false;
@@ -40,7 +39,6 @@ class _CadastroTelaState extends State<CadastroTela> {
             nome: _nome.text,
             email: _email.text,
             senha: _senha.text,
-            instrutor: _instrutor,
           );
       // Logado: volta para a raiz, que agora mostra a área do usuário.
       if (mounted) Navigator.popUntil(context, (r) => r.isFirst);
@@ -64,25 +62,6 @@ class _CadastroTelaState extends State<CadastroTela> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Você é:', style: Theme.of(context).textTheme.titleSmall),
-                const SizedBox(height: 8),
-                SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(
-                      value: false,
-                      label: Text('Aluno'),
-                      icon: Icon(Icons.school_outlined),
-                    ),
-                    ButtonSegment(
-                      value: true,
-                      label: Text('Instrutor'),
-                      icon: Icon(Icons.badge_outlined),
-                    ),
-                  ],
-                  selected: {_instrutor},
-                  onSelectionChanged: (s) => setState(() => _instrutor = s.first),
-                ),
-                const SizedBox(height: 20),
                 TextFormField(
                   controller: _nome,
                   decoration: const InputDecoration(labelText: 'Nome completo'),
@@ -131,15 +110,6 @@ class _CadastroTelaState extends State<CadastroTela> {
                         )
                       : null,
                 ),
-                if (_instrutor)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(
-                      'Contas de instrutor aparecem na busca dos alunos depois de '
-                      'aprovadas. Enquanto isso, você já pode usar sua agenda.',
-                      style: TextStyle(color: cores.onSurfaceVariant),
-                    ),
-                  ),
                 const SizedBox(height: 8),
                 BotaoAcao(
                   texto: 'Criar conta',

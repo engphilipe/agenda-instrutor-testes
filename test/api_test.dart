@@ -1,38 +1,37 @@
 import 'dart:convert';
 
 import 'package:agenda_instrutor_flutter/config.dart';
-import 'package:agenda_instrutor_flutter/services/api_service.dart';
-import 'package:agenda_instrutor_flutter/utils/erros.dart';
 import 'package:agenda_instrutor_flutter/models/modelos.dart';
-import 'package:agenda_instrutor_flutter/services/busca_service.dart';
+import 'package:agenda_instrutor_flutter/services/api_service.dart';
 import 'package:agenda_instrutor_flutter/services/perfil_service.dart';
 import 'package:agenda_instrutor_flutter/services/veiculos_service.dart';
+import 'package:agenda_instrutor_flutter/utils/erros.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+http.Response json(Object corpo, [int status = 200]) =>
+    http.Response.bytes(utf8.encode(jsonEncode(corpo)), status);
+
 void main() {
-  test('envia apikey e token, e filtra instrutores pela categoria', () async {
+  test('envia apikey e token e converte o JSON em objeto Dart', () async {
     late http.Request enviada;
     final api = ApiService(
       cliente: MockClient((req) async {
         enviada = req;
-        return http.Response.bytes(
-          utf8.encode(jsonEncode([
-            {'id': 'i1', 'nome': 'João', 'categorias_cnh': ['B'], 'nota_media': 4.5},
-          ])),
-          200,
-        );
+        return json([
+          {'id': 'u1', 'role': 'instructor', 'nome': 'João', 'telefone': null, 'cidade_id': null},
+        ]);
       }),
     )..token = (() => 'tok');
 
-    final lista = await BuscaService(api).instrutores(categoria: 'B', nome: 'jo');
+    final perfil = await PerfilService(api).meuPerfil('u1');
 
-    expect(lista.single.nome, 'João');
-    expect(enviada.url.path, '/rest/v1/instrutores_publicos');
-    expect(enviada.url.queryParameters['categorias_cnh'], 'cs.{B}');
-    expect(enviada.url.queryParameters['nome'], 'ilike.*jo*');
-    expect(enviada.url.queryParameters.containsKey('cidades_slugs'), isFalse);
+    expect(perfil.nome, 'João');
+    expect(perfil.ehInstrutor, isTrue);
+    expect(enviada.method, 'GET');
+    expect(enviada.url.path, '/rest/v1/profiles');
+    expect(enviada.url.queryParameters['id'], 'eq.u1');
     expect(enviada.headers['apikey'], Config.supabaseKey);
     expect(enviada.headers['Authorization'], 'Bearer tok');
   });
@@ -61,66 +60,50 @@ void main() {
   test('falha de rede vira erro de conexão', () async {
     final api = ApiService(cliente: MockClient((_) => throw http.ClientException('offline')));
     expect(
-      () => api.get('/rest/v1/cidades'),
+      () => api.get('/rest/v1/bookings'),
       throwsA(isA<ErroApp>().having((e) => e.tipo, 'tipo', TipoErro.conexao)),
     );
   });
 
   test('status 404 e 500 viram mensagens para o usuário', () async {
-    for (final (status, tipo) in [(404, TipoErro.servico), (500, TipoErro.servico)]) {
+    for (final status in [404, 500]) {
       final api = ApiService(cliente: MockClient((_) async => http.Response('', status)));
       await expectLater(
-        api.get('/rest/v1/cidades'),
-        throwsA(isA<ErroApp>().having((e) => e.tipo, 'tipo', tipo)),
+        api.get('/rest/v1/bookings'),
+        throwsA(isA<ErroApp>().having((e) => e.tipo, 'tipo', TipoErro.servico)),
       );
     }
   });
 
   test('JSON fora do formato esperado não derruba o app', () async {
     final api = ApiService(
-      cliente: MockClient((_) async => http.Response('[{"id":"texto-no-lugar-de-numero"}]', 200)),
+      cliente: MockClient((_) async => json([
+            {'id': 123, 'nome': null},
+          ])),
     );
     await expectLater(
-      PerfilService(api).buscarCidades('sao'),
+      PerfilService(api).meuPerfil('u1'),
       throwsA(same(ErroApp.respostaInesperada)),
     );
   });
 
-  test('endereço: PUT grava o registro inteiro e DELETE remove', () async {
+  test('veículos: POST cria, PUT grava o registro inteiro e DELETE remove', () async {
     final enviadas = <http.Request>[];
     final api = ApiService(
       cliente: MockClient((req) async {
         enviadas.add(req);
-        return http.Response('[]', 200);
-      }),
-    );
-    final perfis = PerfilService(api);
-    const cidade = Cidade(id: 1, nome: 'São Paulo', uf: 'SP', slug: 'sao-paulo-sp');
-
-    await perfis.salvarEndereco(
-      'u1',
-      const Endereco(cep: '01310100', logradouro: 'Av. Paulista', numero: '1000', bairro: 'Bela Vista', cidade: cidade),
-    );
-    await perfis.excluirEndereco('u1');
-
-    final (put, delete) = (enviadas[0], enviadas[1]);
-    expect(put.method, 'PUT');
-    expect(put.url.queryParameters['profile_id'], 'eq.u1');
-    final corpo = jsonDecode(put.body) as Map<String, dynamic>;
-    expect(corpo.keys, containsAll(['profile_id', 'cep', 'logradouro', 'numero', 'complemento', 'bairro', 'cidade_id']));
-    expect(delete.method, 'DELETE');
-    expect(delete.url.path, '/rest/v1/student_addresses');
-  });
-
-  test('veículos: POST cria, PATCH altera e DELETE remove', () async {
-    final enviadas = <http.Request>[];
-    final api = ApiService(
-      cliente: MockClient((req) async {
-        enviadas.add(req);
-        return http.Response.bytes(
-          utf8.encode(jsonEncode([
-            {'id': 'v1', 'modelo': 'Onix', 'categoria': 'B', 'ano': 2022, 'detalhes': null},
-          ])),
+        return json(
+          [
+            {
+              'id': 'v1',
+              'modelo': 'Onix',
+              'categoria': 'B',
+              'ano': 2022,
+              'detalhes': null,
+              'fotos': ['u1/v1/foto.jpg'],
+              'criado_em': '2026-11-28T12:00:00Z',
+            },
+          ],
           req.method == 'POST' ? 201 : 200,
         );
       }),
@@ -128,11 +111,25 @@ void main() {
     final veiculos = VeiculosService(api);
 
     final criado = await veiculos.criar('u1', const Veiculo(modelo: 'Onix', categoria: 'B', ano: 2022));
-    await veiculos.atualizar(Veiculo(id: criado.id, modelo: 'Onix Plus', categoria: 'B'));
+    await veiculos.atualizar('u1', criado.copiarCom(modelo: 'Onix Plus', ano: 2023));
     await veiculos.excluir(criado.id!);
 
-    expect(enviadas.map((r) => r.method), ['POST', 'PATCH', 'DELETE']);
+    expect(enviadas.map((r) => r.method), ['POST', 'PUT', 'DELETE']);
     expect(jsonDecode(enviadas[0].body)['instructor_id'], 'u1');
+
+    final put = jsonDecode(enviadas[1].body) as Map<String, dynamic>;
+    expect(enviadas[1].url.queryParameters['id'], 'eq.v1');
+    expect(put, {
+      'id': 'v1',
+      'instructor_id': 'u1',
+      'modelo': 'Onix Plus',
+      'categoria': 'B',
+      'ano': 2023,
+      'detalhes': null,
+      'fotos': ['u1/v1/foto.jpg'],
+      'criado_em': '2026-11-28T12:00:00Z',
+    });
+
     expect(enviadas[2].url.queryParameters['id'], 'eq.v1');
   });
 }

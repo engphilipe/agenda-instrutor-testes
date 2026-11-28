@@ -51,10 +51,10 @@ class _EntrarTelaState extends State<EntrarTela> {
     }
   }
 
-  Future<void> _entrarComoConvidado({required bool instrutor}) async {
+  Future<void> _entrarComoConvidado() async {
     setState(() => _ocupado = true);
     try {
-      await context.read<Sessao>().entrarComoConvidado(instrutor: instrutor);
+      await context.read<Sessao>().entrarComoConvidado();
     } catch (e) {
       if (mounted) mostrarErro(context, e);
     } finally {
@@ -85,7 +85,7 @@ class _EntrarTelaState extends State<EntrarTela> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Aulas de direção com instrutores autônomos',
+                      'Agenda de aulas para instrutores de direção',
                       textAlign: TextAlign.center,
                       style: texto.bodyMedium?.copyWith(color: Cores.textoSuave),
                     ),
@@ -135,29 +135,19 @@ class _EntrarTelaState extends State<EntrarTela> {
                       const Expanded(child: Divider()),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text('ou entre como convidado',
-                            style: texto.bodySmall?.copyWith(color: Cores.textoSuave)),
+                        child: Text('ou', style: texto.bodySmall?.copyWith(color: Cores.textoSuave)),
                       ),
                       const Expanded(child: Divider()),
                     ]),
                     const SizedBox(height: 12),
-                    Row(children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _ocupado ? null : () => _entrarComoConvidado(instrutor: false),
-                          icon: const Icon(Icons.school_outlined),
-                          label: const Text('Aluno'),
-                        ),
+                    SizedBox(
+                      height: 48,
+                      child: OutlinedButton.icon(
+                        onPressed: _ocupado ? null : _entrarComoConvidado,
+                        icon: const Icon(Icons.person_outline),
+                        label: const Text('Entrar como convidado'),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _ocupado ? null : () => _entrarComoConvidado(instrutor: true),
-                          icon: const Icon(Icons.badge_outlined),
-                          label: const Text('Instrutor'),
-                        ),
-                      ),
-                    ]),
+                    ),
                     const SizedBox(height: 8),
                     Text(
                       'Cria uma conta de teste na hora, sem e-mail nem senha.',

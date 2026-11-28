@@ -107,14 +107,6 @@ void main() {
       expect(validarTelefone('98765'), isNotNull);
     });
 
-    test('CEP e taxa', () {
-      expect(validarCep('01310-100'), isNull);
-      expect(validarCep('0131'), isNotNull);
-      expect(validarTaxa('25,50'), isNull);
-      expect(validarTaxa('-1'), isNotNull);
-      expect(reaisParaCentavos('25,50'), 2550);
-    });
-
     test('veículo', () {
       expect(validarModelo('H'), isNotNull);
       expect(validarModelo('HB20'), isNull);
@@ -125,10 +117,6 @@ void main() {
   });
 
   group('formatação', () {
-    test('busca sem acento', () {
-      expect(semAcento('São José dos Pinhais'), 'sao jose dos pinhais');
-    });
-
     test('moeda, telefone e aula', () {
       expect(formatarMoeda(123456), r'R$ 1.234,56');
       expect(formatarTelefone('11987654321'), '(11) 98765-4321');

@@ -1,18 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../utils/formatacao.dart';
-import '../../utils/validadores.dart';
 import '../../models/modelos.dart';
 import '../../services/perfil_service.dart';
 import '../../state/sessao.dart';
+import '../../utils/formatacao.dart';
+import '../../utils/validadores.dart';
 import '../../widgets/comuns.dart';
-import '../../widgets/seletor_cidade.dart';
-import '../instrutor/perfil_profissional_tela.dart';
-import '../instrutor/veiculos_tela.dart';
-import 'endereco_tela.dart';
 
-/// Dados pessoais (nome, telefone, cidade) de aluno e instrutor, e saída da conta.
+/// Dados pessoais do instrutor (nome e telefone) e saída da conta.
 class PerfilTela extends StatefulWidget {
   const PerfilTela({super.key});
 
@@ -25,8 +21,6 @@ class _PerfilTelaState extends State<PerfilTela> {
   late final Perfil _perfil = context.read<Sessao>().perfil!;
   late final _nome = TextEditingController(text: _perfil.nome);
   late final _telefone = TextEditingController(text: formatarTelefone(_perfil.telefone));
-  late int? _cidadeId = _perfil.cidadeId;
-  late final Future<Cidade?> _cidadeInicial = context.read<PerfilService>().cidade(_perfil.cidadeId);
   bool _ocupado = false;
 
   @override
@@ -46,7 +40,7 @@ class _PerfilTelaState extends State<PerfilTela> {
             papel: _perfil.papel,
             nome: _nome.text.trim(),
             telefone: telefone.isEmpty ? null : telefone,
-            cidadeId: _cidadeId,
+            cidadeId: _perfil.cidadeId,
           ));
       if (!mounted) return;
       context.read<Sessao>().perfilAtualizado(perfil);
@@ -85,10 +79,7 @@ class _PerfilTelaState extends State<PerfilTela> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.account_circle, size: 40),
               title: Text(sessao.convidado ? _perfil.nome : sessao.email),
-              subtitle: Text([
-                _perfil.ehInstrutor ? 'Conta de instrutor' : 'Conta de aluno',
-                if (sessao.convidado) 'convidado (teste)',
-              ].join(' · ')),
+              subtitle: Text(sessao.convidado ? 'Conta de convidado (teste)' : 'Conta de instrutor'),
             ),
             const Secao('Dados pessoais'),
             TextFormField(
@@ -107,62 +98,15 @@ class _PerfilTelaState extends State<PerfilTela> {
               keyboardType: TextInputType.phone,
               validator: validarTelefone,
             ),
-            const SizedBox(height: 12),
-            FutureBuilder<Cidade?>(
-              future: _cidadeInicial,
-              builder: (context, snap) => snap.connectionState != ConnectionState.done
-                  ? const LinearProgressIndicator()
-                  : SeletorCidade(
-                      inicial: snap.data,
-                      rotulo: 'Cidade (opcional)',
-                      aoEscolher: (c) => _cidadeId = c?.id,
-                    ),
-            ),
             const SizedBox(height: 16),
             BotaoAcao(texto: 'Salvar', ocupado: _ocupado, aoPressionar: _salvar),
-            const Secao('Mais'),
+            const SizedBox(height: 24),
             Card(
-              child: Column(children: [
-                if (_perfil.ehInstrutor) ...[
-                  ListTile(
-                    leading: const Icon(Icons.badge_outlined),
-                    title: const Text('Perfil profissional'),
-                    subtitle: const Text('Categorias, cidades atendidas e taxa de busca'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const PerfilProfissionalTela()),
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.directions_car_outlined),
-                    title: const Text('Meus veículos'),
-                    subtitle: const Text('Carros e motos usados nas aulas'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const VeiculosTela()),
-                    ),
-                  ),
-                ] else
-                  ListTile(
-                    leading: const Icon(Icons.home_outlined),
-                    title: const Text('Meu endereço'),
-                    subtitle: const Text('Usado quando você pede para ser buscado'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const EnderecoTela()),
-                    ),
-                  ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: Icon(Icons.logout, color: Theme.of(context).colorScheme.error),
-                  title: const Text('Sair'),
-                  onTap: _sair,
-                ),
-              ]),
+              child: ListTile(
+                leading: Icon(Icons.logout, color: Theme.of(context).colorScheme.error),
+                title: const Text('Sair'),
+                onTap: _sair,
+              ),
             ),
           ],
         ),

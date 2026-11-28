@@ -3,14 +3,12 @@ import 'package:provider/provider.dart';
 
 import 'repositories/aula_pendente_repository.dart';
 import 'repositories/cache_repository.dart';
-import 'screens/aluno/inicio_aluno.dart';
 import 'screens/auth/entrar.dart';
 import 'screens/instrutor/inicio_instrutor.dart';
 import 'services/agenda_service.dart';
 import 'services/api_service.dart';
 import 'services/auth_service.dart';
 import 'services/aulas_service.dart';
-import 'services/busca_service.dart';
 import 'services/perfil_service.dart';
 import 'services/sincronizacao_service.dart';
 import 'services/veiculos_service.dart';
@@ -35,7 +33,6 @@ void main() {
     providers: [
       Provider.value(value: perfis),
       Provider.value(value: aulas),
-      Provider(create: (_) => BuscaService(api)),
       Provider(create: (_) => AgendaService(api)),
       Provider(create: (_) => VeiculosService(api)),
       Provider(create: (_) => SincronizacaoService(aulas, pendentes)),
@@ -67,7 +64,7 @@ class AgendaInstrutorApp extends StatelessWidget {
       );
 }
 
-/// Escolhe a tela inicial conforme a sessão: login, área do aluno ou do instrutor.
+/// Escolhe a tela inicial conforme a sessão: login ou agenda do instrutor.
 class Raiz extends StatelessWidget {
   const Raiz({super.key});
 
@@ -79,7 +76,31 @@ class Raiz extends StatelessWidget {
       EstadoSessao.deslogado => const EntrarTela(),
       EstadoSessao.logado => sessao.perfil!.ehInstrutor
           ? const InicioInstrutor()
-          : const InicioAluno(),
+          : const _SoParaInstrutores(),
     };
   }
+}
+
+/// Conta de aluno criada pelo site: este app é só a agenda do instrutor.
+class _SoParaInstrutores extends StatelessWidget {
+  const _SoParaInstrutores();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Vazio(
+                icone: Icons.badge_outlined,
+                texto: 'Este app é a agenda do instrutor.\nEntre com uma conta de instrutor.',
+              ),
+              OutlinedButton(
+                onPressed: () => context.read<Sessao>().sair(),
+                child: const Text('Sair'),
+              ),
+            ]),
+          ),
+        ),
+      );
 }

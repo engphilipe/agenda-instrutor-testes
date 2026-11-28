@@ -68,23 +68,18 @@ class Sessao extends ChangeNotifier {
     await _iniciar(await _auth.entrar(email, senha));
   }
 
+  /// Cria uma conta de instrutor e já entra nela.
   Future<void> cadastrar({
     required String nome,
     required String email,
     required String senha,
-    required bool instrutor,
   }) async {
-    await _iniciar(await _auth.cadastrar(
-      nome: nome,
-      email: email,
-      senha: senha,
-      instrutor: instrutor,
-    ));
+    await _iniciar(await _auth.cadastrar(nome: nome, email: email, senha: senha));
   }
 
   /// Conta descartável para testar o app sem cadastro.
-  Future<void> entrarComoConvidado({required bool instrutor}) async {
-    await _iniciar(await _auth.entrarComoConvidado(instrutor: instrutor));
+  Future<void> entrarComoConvidado() async {
+    await _iniciar(await _auth.entrarComoConvidado());
   }
 
   bool get convidado => AuthService.ehConvidado(email);

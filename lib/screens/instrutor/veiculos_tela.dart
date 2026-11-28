@@ -9,7 +9,7 @@ import '../../utils/formatacao.dart';
 import '../../utils/validadores.dart';
 import '../../widgets/comuns.dart';
 
-/// Veículos do instrutor: listar (GET), cadastrar (POST), editar (PATCH) e excluir (DELETE).
+/// Veículos do instrutor: listar (GET), cadastrar (POST), editar (PUT) e excluir (DELETE).
 class VeiculosTela extends StatefulWidget {
   const VeiculosTela({super.key});
 
@@ -130,8 +130,8 @@ class _FormVeiculoState extends State<_FormVeiculo> {
     if (!_form.currentState!.validate()) return;
     setState(() => _ocupado = true);
     final detalhes = _detalhes.text.trim();
-    final veiculo = Veiculo(
-      id: widget.veiculo?.id,
+    // Edição parte do registro original para manter as colunas que a tela não mostra.
+    final veiculo = (widget.veiculo ?? const Veiculo(modelo: '', categoria: 'B')).copiarCom(
       modelo: _modelo.text.trim(),
       categoria: _categoria,
       ano: int.tryParse(_ano.text.trim()),
@@ -139,10 +139,11 @@ class _FormVeiculoState extends State<_FormVeiculo> {
     );
     try {
       final service = context.read<VeiculosService>();
+      final instrutorId = context.read<Sessao>().usuarioId;
       if (veiculo.id == null) {
-        await service.criar(context.read<Sessao>().usuarioId, veiculo);
+        await service.criar(instrutorId, veiculo);
       } else {
-        await service.atualizar(veiculo);
+        await service.atualizar(instrutorId, veiculo);
       }
       if (!mounted) return;
       mostrarMensagem(context, veiculo.id == null ? 'Veículo cadastrado.' : 'Veículo atualizado.');

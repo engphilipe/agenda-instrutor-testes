@@ -2,16 +2,19 @@ import '../models/veiculo.dart';
 import '../utils/erros.dart';
 import 'api_service.dart';
 
-/// CRUD dos veículos do instrutor na API (tabela `instructor_vehicles`).
+/// CRUD dos veículos do instrutor na API (tabela `instructor_vehicles`):
+/// GET lista, POST cadastra, PUT atualiza e DELETE remove.
 class VeiculosService {
   VeiculosService(this._api);
 
   final ApiService _api;
 
-  /// GET — lista os veículos do instrutor.
+  static const _colunas = 'id,modelo,categoria,ano,detalhes,fotos,criado_em';
+
+  /// GET — lista os veículos (com cópia no aparelho para ver sem internet).
   Future<Consulta<List<Veiculo>>> listar(String instrutorId) async {
     final consulta = await _api.getComCache('/rest/v1/instructor_vehicles', query: {
-      'select': 'id,modelo,categoria,ano,detalhes',
+      'select': _colunas,
       'instructor_id': 'eq.$instrutorId',
       'order': 'criado_em',
     });
@@ -22,22 +25,21 @@ class VeiculosService {
   Future<Veiculo> criar(String instrutorId, Veiculo veiculo) async {
     final json = await _api.post(
       '/rest/v1/instructor_vehicles',
-      query: {'select': 'id,modelo,categoria,ano,detalhes'},
+      query: {'select': _colunas},
       cabecalhos: const {'Prefer': 'return=representation'},
       corpo: {...veiculo.toJson(), 'instructor_id': instrutorId},
     );
     return ApiService.converter(() => ApiService.lista(json, Veiculo.fromJson).single);
   }
 
-  /// PATCH — altera um veículo.
-  Future<Veiculo> atualizar(Veiculo veiculo) async {
-    final json = await _api.patch(
+  /// PUT — grava o veículo inteiro no lugar do anterior.
+  Future<Veiculo> atualizar(String instrutorId, Veiculo veiculo) async {
+    final json = await _api.put(
       '/rest/v1/instructor_vehicles',
-      query: {'id': 'eq.${veiculo.id}', 'select': 'id,modelo,categoria,ano,detalhes'},
-      corpo: veiculo.toJson(),
+      query: {'id': 'eq.${veiculo.id}', 'select': _colunas},
+      corpo: veiculo.toJsonCompleto(instrutorId),
     );
     final lista = ApiService.lista(json, Veiculo.fromJson);
-    // Nenhuma linha alterada: o veículo foi removido em outro aparelho.
     if (lista.isEmpty) throw ErroApp.naoEncontrado;
     return lista.single;
   }

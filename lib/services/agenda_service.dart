@@ -1,9 +1,8 @@
-import '../models/modelos.dart';
 import '../utils/grade.dart';
 import '../utils/tempo.dart';
 import 'api_service.dart';
 
-/// Agenda, perfil profissional e cidades atendidas do instrutor logado.
+/// Horários de atendimento do instrutor logado.
 class AgendaService {
   AgendaService(this._api);
 
@@ -33,40 +32,4 @@ class AgendaService {
   Future<void> salvarSemana(Map<int, Set<int>> semana) => _api.rpc('definir_regras_semanais', {
         'p_regras': regrasDaSemana(semana).map((r) => r.toJson()).toList(),
       });
-
-  /// GET /instructors com as cidades atendidas embutidas.
-  Future<Consulta<PerfilProfissional>> perfilProfissional(String instrutorId) async {
-    final consulta = await _api.getComCache('/rest/v1/instructors', query: {
-      'select': '*,instructor_cidades(cidades(id,nome,uf,slug))',
-      'profile_id': 'eq.$instrutorId',
-    });
-    return consulta.map(
-      (json) => ApiService.converter(() => ApiService.lista(json, PerfilProfissional.fromJson).single),
-    );
-  }
-
-  /// PATCH /instructors — altera os dados profissionais.
-  Future<void> salvarPerfilProfissional(String instrutorId, PerfilProfissional perfil) async {
-    await _api.patch(
-      '/rest/v1/instructors',
-      query: {'profile_id': 'eq.$instrutorId'},
-      corpo: perfil.toJson(),
-    );
-    // A busca do aluno procura nas cidades atendidas: a principal também precisa estar lá.
-    if (perfil.cidadeId != null) await adicionarCidade(instrutorId, perfil.cidadeId!);
-  }
-
-  /// POST /instructor_cidades — passa a atender mais uma cidade (repetida é ignorada).
-  Future<void> adicionarCidade(String instrutorId, int cidadeId) => _api.post(
-        '/rest/v1/instructor_cidades',
-        query: {'on_conflict': 'instructor_id,cidade_id'},
-        cabecalhos: const {'Prefer': 'resolution=ignore-duplicates'},
-        corpo: {'instructor_id': instrutorId, 'cidade_id': cidadeId},
-      );
-
-  /// DELETE /instructor_cidades — deixa de atender uma cidade.
-  Future<void> removerCidade(String instrutorId, int cidadeId) => _api.delete(
-        '/rest/v1/instructor_cidades',
-        query: {'instructor_id': 'eq.$instrutorId', 'cidade_id': 'eq.$cidadeId'},
-      );
 }
