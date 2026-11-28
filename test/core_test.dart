@@ -1,15 +1,15 @@
-import 'package:agenda_instrutor_flutter/core/erros.dart';
-import 'package:agenda_instrutor_flutter/core/formatacao.dart';
-import 'package:agenda_instrutor_flutter/core/grade.dart';
-import 'package:agenda_instrutor_flutter/core/tempo.dart';
-import 'package:agenda_instrutor_flutter/core/validadores.dart';
+import 'package:agenda_instrutor_flutter/utils/erros.dart';
+import 'package:agenda_instrutor_flutter/utils/formatacao.dart';
+import 'package:agenda_instrutor_flutter/utils/grade.dart';
+import 'package:agenda_instrutor_flutter/utils/tempo.dart';
+import 'package:agenda_instrutor_flutter/utils/validadores.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('tempo (São Paulo = UTC-3)', () {
     test('hora local vira instante UTC', () {
       final segunda = DateTime.utc(2030, 3, 4);
-      expect(paraInstante(segunda, 9), DateTime.utc(2030, 3, 4, 12));
+      expect(paraInstante(segunda, 9 * 60 + 50), DateTime.utc(2030, 3, 4, 12, 50));
       expect(diaDaSemana(segunda), 1);
       expect(diaDaSemana(DateTime.utc(2030, 3, 3)), 0);
     });
@@ -21,36 +21,43 @@ void main() {
     test('datas e horas em texto', () {
       expect(dataIso(DateTime.utc(2030, 3, 4)), '2030-03-04');
       expect(lerData('2030-03-04'), DateTime.utc(2030, 3, 4));
-      expect(lerHora('08:00:00'), 8);
-      expect(horaTexto(8), '08:00');
+      expect(lerHora('08:10:00'), 490);
+      expect(horaTexto(490), '08:10');
+    });
+
+    test('grade de 50 em 50 minutos, de 04:00 a 22:20 (igual ao banco)', () {
+      expect(horariosDaGrade, hasLength(23));
+      expect(horariosDaGrade.take(3).map(horaTexto), ['04:00', '04:50', '05:40']);
+      expect(horaTexto(horariosDaGrade.last), '22:20');
     });
   });
 
   group('grade', () {
     final segunda = DateTime.utc(2030, 3, 4);
     final antes = DateTime.utc(2030, 3, 1);
-    const regras = [Regra(1, 8, 12)];
+    // 08:10 até 11:30 → abre 08:10, 09:00, 09:50 e 10:40.
+    const regras = [Regra(1, 490, 690)];
 
-    test('regra semanal abre horários; bloqueio fecha; aula ocupa', () {
+    test('regra semanal abre horários; bloqueio fecha; extra abre; aula ocupa', () {
       final grade = gradeDoDia(
         segunda,
         regras: regras,
         excecoes: [
-          Excecao(segunda, 10, 11, 'bloqueio'),
-          Excecao(segunda, 15, 16, 'extra'),
+          Excecao(segunda, 590, 640, 'bloqueio'),
+          Excecao(segunda, 840, 890, 'extra'),
         ],
-        ocupados: [Intervalo(paraInstante(segunda, 9), paraInstante(segunda, 9).add(duracaoAula))],
+        ocupados: [Intervalo(paraInstante(segunda, 540), paraInstante(segunda, 540).add(duracaoAula))],
         agora: antes,
       );
       EstadoHorario estado(int h) => grade.firstWhere((x) => x.hora == h).estado;
 
-      expect(grade, hasLength(19));
-      expect(estado(8), EstadoHorario.livre);
-      expect(estado(9), EstadoHorario.ocupado);
-      expect(estado(10), EstadoHorario.fechado);
-      expect(estado(11), EstadoHorario.livre);
-      expect(estado(12), EstadoHorario.fechado);
-      expect(estado(15), EstadoHorario.livre);
+      expect(grade, hasLength(23));
+      expect(estado(490), EstadoHorario.livre);
+      expect(estado(540), EstadoHorario.ocupado);
+      expect(estado(590), EstadoHorario.fechado);
+      expect(estado(640), EstadoHorario.livre);
+      expect(estado(690), EstadoHorario.fechado);
+      expect(estado(840), EstadoHorario.livre);
     });
 
     test('horário que já começou não é agendável', () {
@@ -59,20 +66,24 @@ void main() {
         regras: regras,
         excecoes: const [],
         ocupados: const [],
-        agora: paraInstante(segunda, 9),
+        agora: paraInstante(segunda, 540),
       );
-      expect(grade.firstWhere((x) => x.hora == 9).estado, EstadoHorario.passado);
-      expect(grade.firstWhere((x) => x.hora == 10).estado, EstadoHorario.livre);
+      expect(grade.firstWhere((x) => x.hora == 540).estado, EstadoHorario.passado);
+      expect(grade.firstWhere((x) => x.hora == 590).estado, EstadoHorario.livre);
     });
 
-    test('semana padrão ↔ regras agrupa horas consecutivas', () {
-      final regras = regrasDaSemana({1: {8, 9, 10, 14}, 3: {}});
-      expect(regras.map((r) => r.paraJson()), [
-        {'dia_semana': 1, 'hora_inicio': '08:00', 'hora_fim': '11:00'},
-        {'dia_semana': 1, 'hora_inicio': '14:00', 'hora_fim': '15:00'},
+    test('semana padrão ↔ regras agrupa horários consecutivos', () {
+      final regras = regrasDaSemana({1: {490, 540, 590, 840}, 3: {}});
+      expect(regras.map((r) => r.toJson()), [
+        {'dia_semana': 1, 'hora_inicio': '08:10', 'hora_fim': '10:40'},
+        {'dia_semana': 1, 'hora_inicio': '14:00', 'hora_fim': '14:50'},
       ]);
-      expect(semanaDasRegras(regras)[1], {8, 9, 10, 14});
+      expect(semanaDasRegras(regras)[1], {490, 540, 590, 840});
       expect(semanaDasRegras(regras)[3], isEmpty);
+    });
+
+    test('última aula do dia fecha a regra em 23:10', () {
+      expect(regrasDaSemana({2: {1340}}).single.toJson()['hora_fim'], '23:10');
     });
   });
 
@@ -103,9 +114,21 @@ void main() {
       expect(validarTaxa('-1'), isNotNull);
       expect(reaisParaCentavos('25,50'), 2550);
     });
+
+    test('veículo', () {
+      expect(validarModelo('H'), isNotNull);
+      expect(validarModelo('HB20'), isNull);
+      expect(validarAno(''), isNull);
+      expect(validarAno('1975'), isNotNull);
+      expect(validarAno('2022'), isNull);
+    });
   });
 
   group('formatação', () {
+    test('busca sem acento', () {
+      expect(semAcento('São José dos Pinhais'), 'sao jose dos pinhais');
+    });
+
     test('moeda, telefone e aula', () {
       expect(formatarMoeda(123456), r'R$ 1.234,56');
       expect(formatarTelefone('11987654321'), '(11) 98765-4321');

@@ -1,30 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'core/api.dart';
-import 'data/agenda_repositorio.dart';
-import 'data/auth_repositorio.dart';
-import 'data/aulas_repositorio.dart';
-import 'data/busca_repositorio.dart';
-import 'data/perfil_repositorio.dart';
+import 'repositories/aula_pendente_repository.dart';
+import 'repositories/cache_repository.dart';
+import 'screens/aluno/inicio_aluno.dart';
+import 'screens/auth/entrar.dart';
+import 'screens/instrutor/inicio_instrutor.dart';
+import 'services/agenda_service.dart';
+import 'services/api_service.dart';
+import 'services/auth_service.dart';
+import 'services/aulas_service.dart';
+import 'services/busca_service.dart';
+import 'services/perfil_service.dart';
+import 'services/sincronizacao_service.dart';
+import 'services/veiculos_service.dart';
 import 'state/sessao.dart';
-import 'ui/tema.dart';
-import 'ui/telas/aluno/inicio_aluno.dart';
-import 'ui/telas/auth/entrar.dart';
-import 'ui/telas/instrutor/inicio_instrutor.dart';
-import 'ui/widgets/comuns.dart';
+import 'theme/tema.dart';
+import 'widgets/comuns.dart';
 
 void main() {
-  final api = Api();
-  final perfis = PerfilRepositorio(api);
-  final sessao = Sessao(api, AuthRepositorio(api), perfis)..restaurar();
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Repositórios: dados locais (SQLite).
+  final cache = CacheRepository();
+  final pendentes = AulaPendenteRepository();
+
+  // Services: comunicação HTTP com a API.
+  final api = ApiService(cache: cache);
+  final perfis = PerfilService(api);
+  final aulas = AulasService(api, pendentes);
+  final sessao = Sessao(api, AuthService(api), perfis, cache)..restaurar();
 
   runApp(MultiProvider(
     providers: [
       Provider.value(value: perfis),
-      Provider(create: (_) => BuscaRepositorio(api)),
-      Provider(create: (_) => AulasRepositorio(api)),
-      Provider(create: (_) => AgendaRepositorio(api)),
+      Provider.value(value: aulas),
+      Provider(create: (_) => BuscaService(api)),
+      Provider(create: (_) => AgendaService(api)),
+      Provider(create: (_) => VeiculosService(api)),
+      Provider(create: (_) => SincronizacaoService(aulas, pendentes)),
       ChangeNotifierProvider.value(value: sessao),
     ],
     child: const AgendaInstrutorApp(),

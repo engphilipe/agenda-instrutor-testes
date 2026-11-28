@@ -4,43 +4,102 @@ Aplicativo multiplataforma (**Android** e **Web**) feito em **Flutter/Dart** par
 **instrutores autônomos** e **alunos**. O instrutor define os horários em que atende; o aluno encontra o
 instrutor, vê os horários livres e agenda.
 
-Todos os dados ficam em um banco **PostgreSQL real (Supabase)**, acessado por **requisições HTTP** à API REST
-(PostgREST) e à API de autenticação. Nada é simulado nem fica só na memória: fechar e abrir o app mantém os dados e
-a sessão.
+- **Banco remoto:** PostgreSQL real (Supabase), acessado por **requisições HTTP** à API REST (PostgREST) e à API de
+  autenticação — `GET`, `POST`, `PUT`, `PATCH` e `DELETE`.
+- **Persistência local:** **SharedPreferences** (sessão) e **SQLite** (cópia das consultas para usar sem internet
+  e aulas lançadas offline, sincronizadas depois). Funciona no Android (sqflite) e no navegador (SQLite em
+  WebAssembly).
+
+Nada é simulado nem fica só na memória: fechar e abrir o app mantém os dados e a sessão.
+
+## Requisitos da prova × onde estão no app
+
+| Requisito                    | Onde está                                                                                                                                                                  |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Consulta (GET)**           | Busca de instrutores, horários livres, minhas aulas, agenda do dia, veículos, perfil, cidades.                                                                            |
+| **Cadastro (POST)**          | Criar conta, agendar aula, lançar aula, cadastrar veículo, adicionar cidade atendida.                                                                                     |
+| **Atualização (PUT / PATCH)** | `PUT` no endereço do aluno (grava o registro inteiro); `PATCH` no perfil, perfil profissional e veículos.                                                                |
+| **Remoção (DELETE)**         | Excluir veículo, remover endereço, remover cidade atendida; descartar aula pendente no SQLite.                                                                            |
+| **Persistência**             | Banco remoto + SQLite + SharedPreferences: dados e sessão continuam após fechar e abrir o app.                                                                            |
+| **Atualização da interface** | Telas recarregam do banco após cada alteração; puxar para baixo recarrega; trocar de aba busca os dados de novo.                                                         |
+| **Tratamento de erros**      | Campos inválidos, sem conexão, tempo esgotado, 401/403/404/409/500, JSON inesperado e regras do banco (ex.: horário ocupado), sempre com mensagem em português.          |
+| **Carregamento**             | Indicador enquanto carrega; botões desabilitados durante o envio (evita clique repetido); tela de erro com "Tentar de novo".                                             |
+| **Modo offline**             | Sem internet, as telas mostram a última cópia salva no SQLite (com aviso). O instrutor pode lançar aula offline; ela fica "aguardando envio" e é sincronizada depois. |
+| **Validação**                | Todos os formulários: e-mail, senha, nome, telefone, CEP, cidade, taxa, modelo e ano do veículo, limites de texto.                                                       |
 
 ## Funcionalidades
 
-| Requisito         | Onde está no app                                                                                                                              |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Consulta**      | Busca de instrutores por categoria (moto/carro), cidade e nome; horários livres do instrutor; minhas aulas; agenda do dia do instrutor.     |
-| **Cadastro**      | Criar conta (aluno ou instrutor); agendar aula; instrutor lança aula manual; endereço do aluno; perfil pessoal e profissional; semana padrão. |
-| **Alteração**     | Cancelar aula; registrar aula concluída / falta; editar perfil, endereço e horários de atendimento.                                         |
-| **Persistência**  | Dados no banco (Supabase/PostgreSQL). Sessão salva no aparelho (`shared_preferences` → `localStorage` no navegador).                         |
-| **Atualização**   | Telas recarregam do banco após cada alteração; puxar para baixo recarrega; trocar de aba busca os dados de novo.                             |
-| **Erros**         | Campos inválidos (validação em todos os formulários), sem conexão, tempo esgotado, serviço fora do ar e regras de negócio do banco.          |
-
 ### Aluno
 
-- **Buscar**: escolhe carro (B) ou moto (A), cidade e nome → lista de instrutores aprovados.
-- **Instrutor**: dados, avaliação e horários livres das próximas 2 semanas → toca no horário → confirma (ponto de
-  encontro ou busca em casa com taxa) → aula criada já confirmada.
-- **Minhas aulas**: próximas e histórico; cancelamento permitido até **2 h** antes.
-- **Perfil**: nome, telefone, cidade e endereço.
+- **Buscar**: carro (B) ou moto (A), cidade (busca por digitação entre os 5.571 municípios) e nome → lista de
+  instrutores aprovados.
+- **Instrutor**: dados e horários livres das próximas 2 semanas → toca no horário → confirma (ponto de encontro ou
+  busca em casa com taxa) → aula criada já confirmada.
+- **Minhas aulas**: próximas e histórico; cancelamento até **2 h** antes. Sem internet, mostra a última cópia.
+- **Perfil**: nome, telefone, cidade e endereço (salvar = `PUT`, remover = `DELETE`).
 
 ### Instrutor
 
-- **Agenda**: os 19 horários do dia (04:00 a 22:00, aulas de 50 min) com aulas, horários abertos e fechados. Toca
-  num horário vazio → lança aula; toca numa aula → cancela ou registra concluída/falta.
-- **Horários**: semana padrão (quais horas ficam abertas em cada dia da semana).
-- **Perfil profissional**: categorias, cidade, veículo, apresentação, ponto de encontro, taxa de busca e pausa da
-  agenda.
+- **Agenda**: os 23 horários do dia (aulas de 50 min, uma depois da outra, de 04:00 a 22:20) com aulas, horários
+  abertos e fechados. Toca num horário vazio → lança aula; toca numa aula → cancela ou registra concluída/falta.
+  Sem internet, a aula lançada vai para o SQLite e aparece como **aguardando envio**; ao voltar a conexão ela é
+  enviada (automático ao abrir a agenda ou pelo botão **Enviar agora**). Se o servidor recusar (ex.: horário já
+  ocupado), o motivo aparece e o instrutor pode tentar de novo ou descartar.
+- **Horários**: semana padrão (quais horários ficam abertos em cada dia da semana).
+- **Perfil profissional**: categorias, cidade principal e outras cidades atendidas, apresentação, ponto de encontro,
+  taxa de busca e pausa da agenda.
+- **Meus veículos**: CRUD completo (listar, cadastrar, editar, excluir).
 
 > Um instrutor recém-cadastrado fica **em análise** e só aparece na busca dos alunos depois de aprovado por um
-> administrador no banco. A agenda dele já funciona antes disso.
+> administrador. A agenda dele já funciona antes disso.
+
+## Arquitetura (Model / Service / Repository / Screen)
+
+```
+lib/
+├── main.dart                  inicialização e injeção de dependências (provider)
+├── config.dart                URL e chave pública do Supabase
+├── models/                    classes de dados — fromJson/toJson (API) e fromMap/toMap (SQLite)
+│   ├── aula.dart, aula_pendente.dart, cidade.dart, endereco.dart, instrutor.dart
+│   └── perfil.dart, perfil_profissional.dart, sessao_auth.dart, veiculo.dart
+├── services/                  comunicação HTTP com a API
+│   ├── api_service.dart       cliente HTTP: GET/POST/PUT/PATCH/DELETE, headers, timeout, status, token, cópia offline
+│   ├── auth_service.dart      cadastro, login, renovação de sessão
+│   ├── perfil_service.dart    perfil, cidades, endereço
+│   ├── busca_service.dart     busca de instrutores, horários livres, agendamento
+│   ├── aulas_service.dart     aulas do aluno/instrutor, cancelar, lançar (offline-first)
+│   ├── agenda_service.dart    semana padrão, perfil profissional, cidades atendidas
+│   ├── veiculos_service.dart  CRUD de veículos
+│   └── sincronizacao_service.dart  envia as aulas pendentes do SQLite
+├── database/
+│   └── app_database.dart      SQLite: abre o banco e cria as tabelas
+├── repositories/              CRUD local (SQLite)
+│   ├── cache_repository.dart          última resposta de cada consulta
+│   └── aula_pendente_repository.dart  aulas lançadas sem internet
+├── state/sessao.dart          sessão (ChangeNotifier) persistida com SharedPreferences
+├── screens/                   telas (auth, aluno, instrutor, perfil)
+├── widgets/                   componentes (carregando, erro, aviso offline, seletor de cidade)
+├── theme/tema.dart            cores e tema
+└── utils/                     erros, validadores, formatação, fuso horário e grade de horários
+test/                          testes de regras, validação, HTTP (MockClient) e SQLite (banco em memória)
+```
+
+Fluxo: **Screen → Service → ApiService (HTTP) → API REST → banco remoto**, com **Repository → SQLite** para os
+dados locais. As telas nunca montam requisições; os services nunca desenham nada.
+
+### Banco local (SQLite)
+
+| Tabela             | Uso                                                                                       |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| `respostas_cache`  | Última resposta de cada consulta (por usuário), usada quando não há internet.             |
+| `aulas_pendentes`  | Aulas lançadas sem internet. `sincronizado` 0 = pendente, 1 = enviada; `erro` = recusa. |
+
+Estratégia (offline-first): **salva no SQLite → tenta enviar à API → marca como sincronizada** (ou guarda o
+motivo da recusa).
 
 ## Regras de negócio (garantidas pelo banco)
 
-- Aulas de 50 min começando na hora cheia, das 04:00 às 22:00 (horário de Brasília).
+- Aulas de 50 min, uma logo depois da outra: 04:00, 04:50, 05:40 … 22:20 (horário de Brasília).
 - O aluno só agenda horário aberto pelo instrutor e livre; dois alunos não pegam o mesmo horário, nem o aluno fica
   em duas aulas ao mesmo tempo.
 - O aluno cancela até 2 h antes; o instrutor cancela a qualquer momento antes do início.
@@ -49,31 +108,6 @@ a sessão.
 
 Quando o banco recusa algo, ele devolve um código (ex.: `HORARIO_INDISPONIVEL`) que o app converte em mensagem em
 português.
-
-## Arquitetura
-
-```
-lib/
-  config.dart              URL e chave pública do Supabase
-  main.dart                injeção de dependências (provider) e escolha da tela inicial
-  core/                    sem Flutter: regras e utilitários puros
-    api.dart               cliente HTTP (cabeçalhos, timeout, renovação do token, erros)
-    erros.dart             ErroApp + conversão das respostas de erro em mensagens
-    grade.dart             cálculo de horários livres e semana padrão
-    tempo.dart             fuso de São Paulo (UTC-3)
-    validadores.dart       validação dos formulários
-    formatacao.dart        datas, moeda e telefone em pt-BR
-  data/                    repositórios: cada um conversa com uma parte da API
-    modelos.dart           classes de dados (fromJson/toJson)
-    auth_repositorio.dart  /auth/v1 (cadastro, login, renovação, logout)
-    perfil_repositorio.dart, busca_repositorio.dart, aulas_repositorio.dart, agenda_repositorio.dart
-  state/sessao.dart        ChangeNotifier da sessão (login, persistência dos tokens)
-  ui/                      telas e componentes (tema, carregamento, erro com "tentar de novo")
-test/                      testes unitários de regras, validação, erros e do cliente HTTP (com MockClient)
-```
-
-Fluxo: **Tela → Repositório → Api (HTTP) → Supabase**. As telas nunca montam requisições; os repositórios nunca
-desenham nada.
 
 ## Como rodar
 
@@ -111,6 +145,19 @@ flutter test
 flutter analyze
 ```
 
+### Testando o modo offline
+
+1. Entre como instrutor e abra a **Agenda** (os dados ficam salvos no SQLite).
+2. Desligue a internet (modo avião no Android; no Chrome, DevTools → Network → *Offline*).
+3. Reabra o app: a agenda aparece com o aviso **Sem conexão**.
+4. Toque num horário vazio e lance uma aula: ela aparece como **aguardando envio**.
+5. Religue a internet e toque em **Enviar agora** (ou reabra a agenda): a aula vai para o servidor.
+
+### Arquivos do SQLite no navegador
+
+`web/sqflite_sw.js` e `web/sqlite3.wasm` são gerados por `dart run sqflite_common_ffi_web:setup` e já estão no
+repositório.
+
 ### Outro backend Supabase
 
 A URL e a chave pública podem ser trocadas no build, sem alterar o código:
@@ -119,5 +166,5 @@ A URL e a chave pública podem ser trocadas no build, sem alterar o código:
 flutter run --dart-define=SUPABASE_URL=https://xxxx.supabase.co --dart-define=SUPABASE_KEY=sb_publishable_xxx
 ```
 
-A chave *publishable* é pública por natureza (vai dentro do app); a segurança dos dados é feita pelas policies RLS
-do banco.
+A chave *publishable* é pública por natureza (vai dentro do app); não é senha nem token privado. A segurança dos
+dados é feita pelas policies RLS do banco.

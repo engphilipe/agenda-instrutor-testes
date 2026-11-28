@@ -6,12 +6,12 @@
 class Config {
   static const supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: 'https://hugpnbdoqkheiqkkvokm.supabase.co',
+    defaultValue: 'https://qylkbxxsjsassmszxvjo.supabase.co',
   );
 
   static const supabaseKey = String.fromEnvironment(
     'SUPABASE_KEY',
-    defaultValue: 'sb_publishable_lKL-7cKcnOfG9bPzxfACJw_QNrgbDBx',
+    defaultValue: 'sb_publishable_La4JToN_sUwjUqa1t8lGTA_s1CT9sg8',
   );
 
   /// Tempo máximo de espera de cada requisição HTTP.

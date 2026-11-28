@@ -3,28 +3,32 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../core/api.dart';
-import '../core/erros.dart';
-import '../data/auth_repositorio.dart';
-import '../data/modelos.dart';
-import '../data/perfil_repositorio.dart';
+import '../models/modelos.dart';
+import '../repositories/cache_repository.dart';
+import '../services/api_service.dart';
+import '../services/auth_service.dart';
+import '../services/perfil_service.dart';
+import '../utils/erros.dart';
 
 enum EstadoSessao { carregando, deslogado, logado }
 
 /// Sessão do usuário: login, cadastro e saída. Os tokens ficam salvos no
-/// aparelho (SharedPreferences → localStorage no navegador), então o usuário
-/// continua logado ao fechar e abrir o app.
+/// aparelho com SharedPreferences (localStorage no navegador), então o usuário
+/// continua logado ao fechar e abrir o app — inclusive sem internet, usando o
+/// perfil salvo no SQLite.
 class Sessao extends ChangeNotifier {
-  Sessao(this._api, this._auth, this._perfis) {
+  Sessao(this._api, this._auth, this._perfis, this._cache) {
     _api.token = () => _sessao?.accessToken;
+    _api.usuarioId = () => _sessao?.usuarioId;
     _api.renovarToken = _renovar;
   }
 
   static const _chave = 'sessao';
 
-  final Api _api;
-  final AuthRepositorio _auth;
-  final PerfilRepositorio _perfis;
+  final ApiService _api;
+  final AuthService _auth;
+  final PerfilService _perfis;
+  final CacheRepository _cache;
 
   SessaoAuth? _sessao;
   Perfil? _perfil;
@@ -42,9 +46,14 @@ class Sessao extends ChangeNotifier {
     final salvo = prefs.getString(_chave);
     if (salvo == null) return _mudar(EstadoSessao.deslogado);
     try {
-      _sessao = SessaoAuth.deJson(jsonDecode(salvo) as Map<String, dynamic>);
-      if (_sessao!.expirada && !await _renovar()) {
-        return _mudar(EstadoSessao.deslogado);
+      _sessao = SessaoAuth.fromJson(jsonDecode(salvo) as Map<String, dynamic>);
+      if (_sessao!.expirada) {
+        try {
+          if (!await _renovar()) return _mudar(EstadoSessao.deslogado);
+        } on ErroApp catch (e) {
+          // Sem internet: segue com o token antigo; ele é renovado quando a rede voltar.
+          if (e.tipo != TipoErro.conexao) rethrow;
+        }
       }
       _perfil = await _perfis.meuPerfil(usuarioId);
       _mudar(EstadoSessao.logado);
@@ -79,6 +88,8 @@ class Sessao extends ChangeNotifier {
     } on ErroApp {
       // Sem rede: a sessão local é apagada mesmo assim.
     }
+    final id = _sessao?.usuarioId;
+    if (id != null) await _cache.limpar(id);
     await _limpar();
     _mudar(EstadoSessao.deslogado);
   }
@@ -118,7 +129,7 @@ class Sessao extends ChangeNotifier {
 
   Future<void> _salvar() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_chave, jsonEncode(_sessao!.paraJson()));
+    await prefs.setString(_chave, jsonEncode(_sessao!.toJson()));
   }
 
   Future<void> _limpar() async {
