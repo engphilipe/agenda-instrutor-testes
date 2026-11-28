@@ -51,6 +51,17 @@ class _EntrarTelaState extends State<EntrarTela> {
     }
   }
 
+  Future<void> _entrarComoConvidado({required bool instrutor}) async {
+    setState(() => _ocupado = true);
+    try {
+      await context.read<Sessao>().entrarComoConvidado(instrutor: instrutor);
+    } catch (e) {
+      if (mounted) mostrarErro(context, e);
+    } finally {
+      if (mounted) setState(() => _ocupado = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final texto = Theme.of(context).textTheme;
@@ -118,6 +129,40 @@ class _EntrarTelaState extends State<EntrarTela> {
                                 MaterialPageRoute(builder: (_) => const CadastroTela()),
                               ),
                       child: const Text('Não tem conta? Cadastre-se'),
+                    ),
+                    const SizedBox(height: 24),
+                    Row(children: [
+                      const Expanded(child: Divider()),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Text('ou entre como convidado',
+                            style: texto.bodySmall?.copyWith(color: Cores.textoSuave)),
+                      ),
+                      const Expanded(child: Divider()),
+                    ]),
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _ocupado ? null : () => _entrarComoConvidado(instrutor: false),
+                          icon: const Icon(Icons.school_outlined),
+                          label: const Text('Aluno'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _ocupado ? null : () => _entrarComoConvidado(instrutor: true),
+                          icon: const Icon(Icons.badge_outlined),
+                          label: const Text('Instrutor'),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Cria uma conta de teste na hora, sem e-mail nem senha.',
+                      textAlign: TextAlign.center,
+                      style: texto.bodySmall?.copyWith(color: Cores.textoSuave),
                     ),
                   ],
                 ),

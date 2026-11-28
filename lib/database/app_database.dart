@@ -11,7 +11,7 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 ///   envio ao servidor (sincronizado 0 = pendente, 1 = enviada).
 ///
 /// No Android usa o SQLite nativo (sqflite). No navegador usa SQLite compilado
-/// para WebAssembly, gravado no IndexedDB (sqflite_common_ffi_web).
+/// para WebAssembly (web/sqlite3.wasm), gravado no IndexedDB (sqflite_common_ffi_web).
 class AppDatabase {
   static Future<Database>? _aberto;
 
@@ -22,7 +22,9 @@ class AppDatabase {
   static Future<Database> abrir() => _aberto ??= _abrir();
 
   static Future<Database> _abrir() async {
-    final fabrica = fabricaDeTeste ?? (kIsWeb ? databaseFactoryFfiWeb : databaseFactory);
+    // Na web, sem worker: o SQLite roda na própria página (funciona também no Safari do
+    // iPhone, que não tem SharedWorker em versões antigas).
+    final fabrica = fabricaDeTeste ?? (kIsWeb ? databaseFactoryFfiWebNoWebWorker : databaseFactory);
     final caminho = fabricaDeTeste != null
         ? inMemoryDatabasePath
         : kIsWeb

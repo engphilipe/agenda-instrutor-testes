@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../utils/erros.dart';
 
-String mensagemDe(Object erro) =>
-    erro is ErroApp ? erro.mensagem : 'Algo deu errado. Tente novamente.';
+String mensagemDe(Object erro) {
+  if (erro is ErroApp) return erro.mensagem;
+  // Erro fora do previsto: registra no console para depuração.
+  debugPrint('Erro inesperado: $erro');
+  return 'Algo deu errado. Tente novamente.';
+}
 
 void mostrarMensagem(BuildContext context, String texto, {bool erro = false}) {
   final cores = Theme.of(context).colorScheme;

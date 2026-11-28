@@ -59,7 +59,15 @@ class _PerfilTelaState extends State<PerfilTela> {
   }
 
   Future<void> _sair() async {
-    final ok = await confirmar(context, titulo: 'Sair da conta?', mensagem: 'Você precisará entrar de novo.', confirmarTexto: 'Sair');
+    final convidado = context.read<Sessao>().convidado;
+    final ok = await confirmar(
+      context,
+      titulo: 'Sair da conta?',
+      mensagem: convidado
+          ? 'Esta é uma conta de convidado: depois de sair, não dá para entrar nela de novo.'
+          : 'Você precisará entrar de novo.',
+      confirmarTexto: 'Sair',
+    );
     if (ok && mounted) await context.read<Sessao>().sair();
   }
 
@@ -76,8 +84,11 @@ class _PerfilTelaState extends State<PerfilTela> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.account_circle, size: 40),
-              title: Text(sessao.email),
-              subtitle: Text(_perfil.ehInstrutor ? 'Conta de instrutor' : 'Conta de aluno'),
+              title: Text(sessao.convidado ? _perfil.nome : sessao.email),
+              subtitle: Text([
+                _perfil.ehInstrutor ? 'Conta de instrutor' : 'Conta de aluno',
+                if (sessao.convidado) 'convidado (teste)',
+              ].join(' · ')),
             ),
             const Secao('Dados pessoais'),
             TextFormField(

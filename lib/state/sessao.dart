@@ -82,6 +82,13 @@ class Sessao extends ChangeNotifier {
     ));
   }
 
+  /// Conta descartável para testar o app sem cadastro.
+  Future<void> entrarComoConvidado({required bool instrutor}) async {
+    await _iniciar(await _auth.entrarComoConvidado(instrutor: instrutor));
+  }
+
+  bool get convidado => AuthService.ehConvidado(email);
+
   Future<void> sair() async {
     try {
       await _auth.sair();

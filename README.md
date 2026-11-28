@@ -12,6 +12,26 @@ instrutor, vê os horários livres e agenda.
 
 Nada é simulado nem fica só na memória: fechar e abrir o app mantém os dados e a sessão.
 
+## Testar sem cadastro: entrar como convidado
+
+Na tela de login, em **"ou entre como convidado"**, toque em **Aluno** ou **Instrutor**. O app cria na hora uma
+conta de teste (e-mail e senha aleatórios gerados pelo próprio app) e já entra nela. É uma conta real no banco:
+tudo o que for cadastrado fica salvo e continua lá ao fechar e abrir o app. Ao **sair** da conta de convidado,
+ela não pode ser acessada de novo.
+
+Roteiro sugerido:
+
+- **Instrutor:** Horários → abrir alguns horários de hoje → Salvar; Agenda → tocar num horário aberto → lançar
+  aula; tocar na aula → cancelar; Perfil → Meus veículos → cadastrar, editar e excluir; Perfil profissional →
+  cidades atendidas.
+- **Aluno:** Buscar (carro/moto, cidade, nome) → abrir um instrutor → horários livres; Perfil → Meu endereço →
+  salvar (PUT) e remover (DELETE).
+- **Offline:** ver "Testando o modo offline" mais abaixo.
+
+> Um instrutor convidado fica "em análise" e não aparece na busca dos alunos (só instrutores aprovados por um
+> administrador aparecem). Por isso o agendamento pelo aluno depende de um instrutor aprovado com horários
+> abertos.
+
 ## Requisitos da prova × onde estão no app
 
 | Requisito                    | Onde está                                                                                                                                                                  |

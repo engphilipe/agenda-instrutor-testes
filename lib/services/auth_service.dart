@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../config.dart';
 import 'api_service.dart';
 import '../models/sessao_auth.dart';
@@ -48,6 +50,28 @@ class AuthService {
     }
     return SessaoAuth.fromAuthResponse(json);
   }
+
+  /// Conta de convidado para conhecer o app sem cadastro: o próprio app gera um
+  /// e-mail e uma senha aleatórios e cria uma conta descartável (aluno ou instrutor).
+  Future<SessaoAuth> entrarComoConvidado({required bool instrutor}) {
+    final aleatorio = Random.secure();
+    String sorteio(int tamanho, String letras) =>
+        List.generate(tamanho, (_) => letras[aleatorio.nextInt(letras.length)]).join();
+    const minusculas = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    final codigo = sorteio(10, minusculas);
+    return cadastrar(
+      nome: instrutor ? 'Instrutor convidado' : 'Aluno convidado',
+      email: 'convidado-$codigo@$dominioConvidado',
+      // Letras e números: passa na mesma regra de senha do cadastro.
+      senha: '${sorteio(20, '${minusculas}ABCDEFGHIJKLMNOPQRSTUVWXYZ')}a1',
+      instrutor: instrutor,
+    );
+  }
+
+  /// Contas de convidado são reconhecidas por este domínio no e-mail.
+  static const dominioConvidado = 'convidado.agendainstrutor.app';
+
+  static bool ehConvidado(String email) => email.endsWith('@$dominioConvidado');
 
   Future<SessaoAuth> renovar(String refreshToken) async {
     final json = await _api.post(
