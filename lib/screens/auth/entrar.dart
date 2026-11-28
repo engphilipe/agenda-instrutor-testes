@@ -26,9 +26,7 @@ class _EntrarTelaState extends State<EntrarTela> {
     super.initState();
     final erro = context.read<Sessao>().erroAoRestaurar;
     if (erro != null) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => mounted ? mostrarMensagem(context, erro, erro: true) : null,
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? mostrarMensagem(context, erro, erro: true) : null);
     }
   }
 
@@ -51,10 +49,10 @@ class _EntrarTelaState extends State<EntrarTela> {
     }
   }
 
-  Future<void> _entrarComoConvidado() async {
+  Future<void> _entrarComoConvidado({bool aluno = false}) async {
     setState(() => _ocupado = true);
     try {
-      await context.read<Sessao>().entrarComoConvidado();
+      await context.read<Sessao>().entrarComoConvidado(aluno: aluno);
     } catch (e) {
       if (mounted) mostrarErro(context, e);
     } finally {
@@ -85,17 +83,14 @@ class _EntrarTelaState extends State<EntrarTela> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Agenda de aulas para instrutores de direção',
+                      'Agenda e documentos do instrutor de direção',
                       textAlign: TextAlign.center,
                       style: texto.bodyMedium?.copyWith(color: Cores.textoSuave),
                     ),
                     const SizedBox(height: 32),
                     TextFormField(
                       controller: _email,
-                      decoration: const InputDecoration(
-                        labelText: 'E-mail',
-                        prefixIcon: Icon(Icons.mail_outline),
-                      ),
+                      decoration: const InputDecoration(labelText: 'E-mail', prefixIcon: Icon(Icons.mail_outline)),
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
                       textInputAction: TextInputAction.next,
@@ -124,21 +119,20 @@ class _EntrarTelaState extends State<EntrarTela> {
                     TextButton(
                       onPressed: _ocupado
                           ? null
-                          : () => Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (_) => const CadastroTela()),
-                              ),
+                          : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CadastroTela())),
                       child: const Text('Não tem conta? Cadastre-se'),
                     ),
                     const SizedBox(height: 24),
-                    Row(children: [
-                      const Expanded(child: Divider()),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text('ou', style: texto.bodySmall?.copyWith(color: Cores.textoSuave)),
-                      ),
-                      const Expanded(child: Divider()),
-                    ]),
+                    Row(
+                      children: [
+                        const Expanded(child: Divider()),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text('ou', style: texto.bodySmall?.copyWith(color: Cores.textoSuave)),
+                        ),
+                        const Expanded(child: Divider()),
+                      ],
+                    ),
                     const SizedBox(height: 12),
                     SizedBox(
                       height: 48,
@@ -153,6 +147,11 @@ class _EntrarTelaState extends State<EntrarTela> {
                       'Cria uma conta de teste na hora, sem e-mail nem senha.',
                       textAlign: TextAlign.center,
                       style: texto.bodySmall?.copyWith(color: Cores.textoSuave),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: _ocupado ? null : () => _entrarComoConvidado(aluno: true),
+                      child: const Text('Testar com uma conta sem permissão (aluno)'),
                     ),
                   ],
                 ),

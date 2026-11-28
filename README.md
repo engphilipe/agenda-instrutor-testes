@@ -1,112 +1,121 @@
-# Agenda Instrutor (Flutter)
+# Agenda Instrutor — Entrega de Documentos (Flutter) · Etapa 3
 
-Aplicativo multiplataforma (**Android** e **Web**) feito em **Flutter/Dart** para o **instrutor de direção
-organizar a agenda de aulas**: definir os horários em que atende, lançar e cancelar aulas e cadastrar os veículos.
+Aplicativo **Flutter/Dart** (Android e Web) em que o **instrutor de direção** faz login, envia documentos
+(PDF, PNG ou JPG) para a API com barra de progresso e recebe uma **notificação local** quando o envio é concluído.
 
-**Versão web publicada:** https://engphilipe.github.io/agenda-instrutor-flutter/ — gerada e publicada
-automaticamente a cada push na `main` pelo workflow `.github/workflows/pages.yml` (que também roda
-`flutter analyze` e `flutter test`).
+Este projeto continua o trabalho da Etapa 2 ([agenda-instrutor-flutter](https://github.com/engphilipe/agenda-instrutor-flutter)):
+a agenda de aulas, os horários, os veículos e o perfil continuam no app. A Etapa 3 acrescentou a autenticação
+por token com armazenamento seguro, o controle de acesso por perfil, o upload de documentos e as notificações.
 
-- **Banco remoto:** PostgreSQL real (Supabase), acessado por **requisições HTTP** à API REST (PostgREST) e à API de
-  autenticação — `GET`, `POST`, `PUT`, `PATCH` e `DELETE`.
-- **Persistência local:** **SharedPreferences** (sessão) e **SQLite** (cópia das consultas para usar sem internet
-  e aulas lançadas offline, sincronizadas depois). Funciona no Android (sqflite) e no navegador (SQLite em
-  WebAssembly).
+**Versão web publicada:** https://engphilipe.github.io/agenda-instrutor-documentos/ — gerada a cada push na
+`main` pelo workflow `.github/workflows/pages.yml`, que também roda `flutter analyze`, `flutter test` e gera o
+**APK do Android** (aba *Actions* → execução mais recente → *Artifacts* → `agenda-instrutor-apk`).
 
-Nada é simulado nem fica só na memória: fechar e abrir o app mantém os dados e a sessão.
+## Como testar (sem cadastro)
 
-## Testar sem cadastro: entrar como convidado
+1. Na tela de login, toque em **Entrar como convidado**. O app cria uma conta de instrutor de teste na hora e recebe
+   o token de acesso.
+2. Abra a aba **Documentos**.
+3. Toque em **Enviar** sem escolher nada: o envio é bloqueado ("Selecione um documento antes de enviar").
+4. Toque em **Selecionar documento**, escolha um PDF, PNG ou JPG e confira o **nome e o tamanho**. Um arquivo acima
+   de 5 MB ou de outro formato é recusado na hora.
+5. Toque em **Enviar**: a barra mostra o progresso. Ao terminar, aparece a **notificação** "Documento enviado" e o
+   arquivo entra na lista **Enviados** (tocar abre o arquivo; a lixeira exclui).
+6. **Perfil → Sair**: o token é apagado e as telas protegidas deixam de abrir.
+7. Para ver o **controle de acesso**, use **Testar com uma conta sem permissão (aluno)**: a conta entra, mas não
+   acessa a agenda nem os documentos.
 
-Na tela de login, toque em **Entrar como convidado**. O app cria na hora uma conta de teste (e-mail e senha
-aleatórios gerados pelo próprio app) e já entra nela. É uma conta real no banco: tudo o que for cadastrado fica
-salvo e continua lá ao fechar e abrir o app. Ao **sair** da conta de convidado, ela não pode ser acessada de novo.
+> **Notificações no navegador:** o navegador pede permissão no primeiro envio. No **iPhone (Safari)** a web só
+> exibe notificações se o site for adicionado à tela de início; fora disso, o app avisa o resultado dentro da tela.
+> No **Android** (APK ou Chrome) a notificação aparece normalmente.
 
-Roteiro sugerido:
+## Requisitos da Etapa 3 × onde estão no código
 
-1. **Horários** → escolha o dia da semana de hoje → marque alguns horários → **Salvar alterações**.
-2. **Agenda** → os horários marcados aparecem como "Aberto" → toque em um → informe o aluno → **Lançar aula**.
-3. Toque na aula lançada → **Cancelar aula**.
-4. **Veículos** → **+ Veículo** → cadastrar; tocar no veículo → editar; lixeira → excluir.
-5. **Perfil** → alterar nome/telefone → **Salvar**.
-6. Feche e abra o app: continua logado e com os dados.
-7. Modo offline: ver "Testando o modo offline" abaixo.
+| Nº | Requisito                    | Como foi feito                                                                                                                                                                                         | Onde                                                                    |
+| -- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| 01 | Tela de login                | E-mail e senha com validação.                                                                                                                                                                         | `screens/auth/entrar.dart`                                              |
+| 02 | Autenticação por token       | `POST /auth/v1/token?grant_type=password` → a API devolve `access_token` (JWT), `refresh_token` e validade.                                                                                           | `services/auth_service.dart`                                            |
+| 03 | Armazenamento do token       | **flutter_secure_storage**: Keystore no Android, Keychain no iOS, cifrado (AES-GCM/WebCrypto) no navegador. O token não vai para SharedPreferences nem SQLite.                                          | `services/token_storage.dart`, `state/sessao.dart`                      |
+| 04 | Requisições autenticadas     | Todas as requisições protegidas levam `Authorization: Bearer <token>` (http e Dio). Token vencido é renovado com o refresh token e a requisição é repetida uma vez.                                     | `services/api_service.dart`, `services/documentos_service.dart`         |
+| 05 | Controle de acesso           | Sem login, só a tela de entrar. Logado, só a conta **instrutor** acessa a agenda e os documentos; a conta de aluno vê "Acesso restrito". No servidor, as policies (RLS) deixam cada usuário ler e gravar só na própria pasta. | `main.dart` (`Raiz`), policies do bucket                                |
+| 06 | Seleção de arquivos          | **file_picker** com filtro `pdf`, `png`, `jpg`, `jpeg`. Cancelar o seletor não gera erro.                                                                                                             | `screens/instrutor/documentos_tela.dart`                                |
+| 07 | Informações do arquivo       | Nome e tamanho (ex.: `391,0 KB`) antes do envio.                                                                                                                                                       | `documentos_tela.dart`, `utils/formatacao.dart`                         |
+| 08 | Validação                    | Bloqueia o envio sem arquivo, com formato diferente de PDF/PNG/JPG ou **acima de 5 MB** (limite do grupo, igual ao do servidor). Arquivo grande nem é carregado na memória.                             | `utils/validadores.dart` (`validarArquivo`)                             |
+| 09 | Upload para API              | **Dio** + `FormData`/`MultipartFile`: `POST /storage/v1/object/instructor-documents/<usuário>/entregas/<arquivo>` em `multipart/form-data`, campo `arquivo`, com o tipo MIME correto.                  | `services/documentos_service.dart`                                      |
+| 10 | Progresso do upload          | `onSendProgress` → `LinearProgressIndicator` + "45% (180 KB de 391 KB)".                                                                                                                               | `documentos_tela.dart`                                                  |
+| 11 | Tratamento de respostas      | **200** sucesso; **401** token inválido/vencido → renova e tenta de novo, senão "Sua sessão expirou"; **403** "Sem permissão…"; 413 arquivo grande; 415 tipo não aceito; 5xx, timeout e sem internet com mensagem própria. | `utils/erros.dart` (`statusEfetivo`, `erroDoUpload`)                    |
+| 12 | Notificação                  | **flutter_local_notifications** (Android e web): "Documento enviado" só depois da confirmação de sucesso da API. Permissão pedida no toque em "Enviar".                                                 | `services/notificacao_service.dart`                                     |
+| 13 | Logout                       | Apaga o token do armazenamento seguro e a cópia local dos dados, avisa a API (`/auth/v1/logout`) e volta para o login.                                                                                  | `state/sessao.dart` (`sair`)                                            |
 
-## Requisitos da prova × onde estão no app
+### Contrato da API de documentos (Supabase Storage)
 
-| Requisito                    | Onde está                                                                                                                                                                  |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Consulta (GET)**           | Agenda do dia (aulas, horários abertos), horários da semana, veículos, perfil.                                                                                            |
-| **Cadastro (POST)**          | Criar conta, lançar aula, salvar horários da semana, cadastrar veículo.                                                                                                    |
-| **Atualização (PUT / PATCH)** | `PUT` na edição de veículo (grava o registro inteiro); `PATCH` no perfil.                                                                                                |
-| **Remoção (DELETE)**         | Excluir veículo; descartar aula pendente no SQLite.                                                                                                                        |
-| **Persistência**             | Banco remoto + SQLite + SharedPreferences: dados e sessão continuam após fechar e abrir o app.                                                                            |
-| **Atualização da interface** | Telas recarregam do banco após cada alteração; puxar para baixo recarrega; trocar de aba busca os dados de novo.                                                         |
-| **Tratamento de erros**      | Campos inválidos, sem conexão, tempo esgotado, 401/403/404/409/500, JSON inesperado e regras do banco (ex.: horário ocupado), sempre com mensagem em português.          |
-| **Carregamento**             | Indicador enquanto carrega; botões desabilitados durante o envio (evita clique repetido); tela de erro com "Tentar de novo".                                             |
-| **Modo offline**             | Sem internet, as telas mostram a última cópia salva no SQLite (com aviso). A aula lançada offline fica "aguardando envio" e é sincronizada quando a internet volta.     |
-| **Validação**                | E-mail, senha, confirmação de senha, nome, telefone, nome do aluno, modelo e ano do veículo, limites de texto.                                                           |
+| Operação | Requisição                                                                                       | Resposta de sucesso                        |
+| -------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| Login    | `POST /auth/v1/token?grant_type=password` · JSON `{email, password}`                             | `200` `{access_token, refresh_token, ...}` |
+| Enviar   | `POST /storage/v1/object/instructor-documents/<id>/entregas/<arquivo>` · `multipart/form-data`   | `200` `{Key, Id}`                          |
+| Listar   | `POST /storage/v1/object/list/instructor-documents` · `{prefix: "<id>/entregas/"}`               | `200` lista com nome, tamanho e data       |
+| Abrir    | `POST /storage/v1/object/sign/instructor-documents/<caminho>` · `{expiresIn: 300}`               | `200` link temporário (5 min)              |
+| Excluir  | `DELETE /storage/v1/object/instructor-documents` · `{prefixes: [<caminho>]}`                     | `200` arquivos removidos                   |
 
-## Telas
+Regras do servidor: bucket **privado**, só `application/pdf`, `image/png`, `image/jpeg`, até **5 MB**, e cada usuário
+só grava, lê e apaga dentro da pasta com o próprio id (o `sub` do token).
+
+O Storage responde os erros de permissão e de token com HTTP `400` e o código real no corpo, por exemplo
+`{"statusCode": "403", "message": "new row violates row-level security policy"}` ou
+`{"statusCode": "403", "message": "JWS Protected Header is invalid"}`. O app lê esse código (`statusEfetivo`): token
+inválido ou vencido vira **401**, sem permissão continua **403**.
+
+### Fluxo
+
+```
+Login (e-mail + senha) ──POST /auth/v1/token──▶ API devolve o token
+        │                                              │
+        │                         token salvo no armazenamento seguro
+        ▼
+Documentos: selecionar (file_picker) → nome e tamanho → validação
+        │
+        └─POST multipart/form-data + Authorization: Bearer──▶ Storage valida token, pasta, tipo e tamanho
+                         │ progresso (onSendProgress)                  │
+                         ▼                                             ▼
+                  barra de progresso                     200 → notificação local "Documento enviado"
+                                                         401 → renova o token / volta ao login
+                                                         403 → "Sem permissão"
+```
+
+## Funcionalidades da Etapa 2 (continuam no app)
 
 | Tela         | O que faz                                                                                                                                         |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Login        | Entrar com e-mail e senha, criar conta ou entrar como convidado.                                                                                  |
 | **Agenda**   | Os 23 horários do dia (aulas de 50 min, de 04:00 a 22:20): aulas, horários abertos e fechados. Lançar aula, cancelar, registrar concluída/falta. |
 | **Horários** | Semana padrão: quais horários ficam abertos em cada dia da semana.                                                                               |
-| **Veículos** | Listar, cadastrar, editar e excluir veículos (carro ou moto).                                                                                    |
+| **Veículos** | Listar, cadastrar, editar e excluir veículos (GET, POST, PUT, DELETE).                                                                           |
 | **Perfil**   | Nome, telefone e sair.                                                                                                                            |
 
-## Arquitetura (Model / Service / Repository / Screen)
+Persistência local com **SQLite** (cópia das consultas para usar sem internet e aulas lançadas offline, sincronizadas
+depois).
+
+## Arquitetura
 
 ```
 lib/
-├── main.dart                  inicialização e injeção de dependências (provider)
-├── config.dart                URL e chave pública do Supabase
-├── models/                    classes de dados — fromJson/toJson (API) e fromMap/toMap (SQLite)
-│   └── aula.dart, aula_pendente.dart, perfil.dart, sessao_auth.dart, veiculo.dart
-├── services/                  comunicação HTTP com a API
-│   ├── api_service.dart       cliente HTTP: GET/POST/PUT/PATCH/DELETE, headers, timeout, status, token, cópia offline
-│   ├── auth_service.dart      cadastro, login, convidado, renovação de sessão
-│   ├── perfil_service.dart    perfil do usuário
-│   ├── agenda_service.dart    horários da semana
-│   ├── aulas_service.dart     aulas do dia, lançar (offline-first), cancelar, concluir
-│   ├── veiculos_service.dart  CRUD de veículos
-│   └── sincronizacao_service.dart  envia as aulas pendentes do SQLite
-├── database/
-│   └── app_database.dart      SQLite: abre o banco e cria as tabelas
-├── repositories/              CRUD local (SQLite)
-│   ├── cache_repository.dart          última resposta de cada consulta
-│   └── aula_pendente_repository.dart  aulas lançadas sem internet
-├── state/sessao.dart          sessão (ChangeNotifier) persistida com SharedPreferences
-├── screens/                   telas (auth, instrutor, perfil)
-├── widgets/comuns.dart        carregando, erro com "Tentar de novo", aviso offline, botões
-├── theme/tema.dart            cores e tema
-└── utils/                     erros, validadores, formatação, fuso horário e grade de horários
-test/                          testes de regras, validação, HTTP (MockClient) e SQLite (banco em memória)
+├── main.dart                     inicialização, injeção de dependências (provider) e controle de acesso
+├── config.dart                   URL e chave pública do Supabase, limite de 5 MB
+├── models/                       documento.dart, aula.dart, perfil.dart, sessao_auth.dart, veiculo.dart …
+├── services/
+│   ├── api_service.dart          cliente HTTP (http): cabeçalhos, Bearer, timeout, status, renovação do token
+│   ├── auth_service.dart         login, cadastro, convidado, renovação e logout
+│   ├── token_storage.dart        token no armazenamento seguro (flutter_secure_storage)
+│   ├── documentos_service.dart   upload multipart com progresso (Dio), listar, abrir e excluir
+│   ├── notificacao_service.dart  notificações locais (flutter_local_notifications)
+│   └── …                         agenda, aulas, veículos, perfil, sincronização
+├── database/ e repositories/     SQLite (cache e aulas offline)
+├── state/sessao.dart             sessão (ChangeNotifier): login, restauração e logout
+├── screens/                      auth, instrutor (agenda, horários, veículos, documentos), perfil
+├── widgets/ · theme/ · utils/    componentes, tema, erros, validadores e formatação
+test/                             43 testes (upload multipart, 200/401/403/413, validação, token e logout, SQLite…)
 ```
 
-Fluxo: **Screen → Service → ApiService (HTTP) → API REST → banco remoto**, com **Repository → SQLite** para os
-dados locais. As telas nunca montam requisições; os services nunca desenham nada.
-
-### Banco local (SQLite)
-
-| Tabela             | Uso                                                                                       |
-| ------------------ | ----------------------------------------------------------------------------------------- |
-| `respostas_cache`  | Última resposta de cada consulta (por usuário), usada quando não há internet.             |
-| `aulas_pendentes`  | Aulas lançadas sem internet. `sincronizado` 0 = pendente, 1 = enviada; `erro` = recusa. |
-
-Estratégia (offline-first): **salva no SQLite → tenta enviar à API → marca como sincronizada** (ou guarda o
-motivo da recusa, e o instrutor pode tentar de novo ou descartar).
-
-### Regras de negócio (garantidas pelo banco)
-
-- Aulas de 50 min, uma logo depois da outra: 04:00, 04:50, 05:40 … 22:20 (horário de Brasília).
-- Duas aulas não podem ocupar o mesmo horário.
-- Cada usuário só lê e altera os próprios dados (Row Level Security). Aulas são gravadas por funções do banco
-  (`lancar_aula`, `cancelar_aula`, `registrar_desfecho_aula`, `definir_regras_semanais`).
-
-Quando o banco recusa algo, ele devolve um código (ex.: `HORARIO_INDISPONIVEL`) que o app converte em mensagem em
-português.
+As telas não montam requisições; os services não desenham nada.
 
 ## Como rodar
 
@@ -114,56 +123,40 @@ Pré-requisitos: Flutter 3.41+ (Dart 3.11+). Para Android: Android Studio com SD
 
 ```bash
 flutter pub get
-```
-
-**Navegador**
-
-```bash
-flutter run -d chrome
-```
-
-**Android** (emulador aberto ou aparelho com depuração USB)
-
-```bash
-flutter run -d android
-```
-
-Gerar APK:
-
-```bash
+flutter run -d chrome      # navegador
+flutter run -d android     # emulador ou aparelho
 flutter build apk --release
+flutter test
+flutter analyze
 ```
 
 > O Gradle do projeto (8.14) precisa de Java 17 a 24. Se o seu Java padrão for mais novo, aponte para o JDK do
 > Android Studio: `flutter config --jdk-dir="C:\Program Files\Android\Android Studio\jbr"`.
 
-**Testes e análise**
+**Android:** o app pede permissão de notificação (Android 13+) no primeiro envio. O manifesto declara `INTERNET` e
+`POST_NOTIFICATIONS`, e o Gradle ativa o *core library desugaring* exigido pelo `flutter_local_notifications`.
 
-```bash
-flutter test
-flutter analyze
-```
+**Web:** o `flutter_local_notifications` registra o próprio service worker
+(`assets/packages/flutter_local_notifications_web/web/notifications_service_worker.js`). O SQLite web usa
+`web/sqflite_sw.js` e `web/sqlite3.wasm` (gerados por `dart run sqflite_common_ffi_web:setup`).
 
-### Testando o modo offline
+### Backend
 
-1. Entre e abra a **Agenda** (os dados ficam salvos no SQLite).
-2. Desligue a internet (modo avião no Android; no Chrome, DevTools → Network → *Offline*).
-3. Volte para a agenda: ela aparece com o aviso **Sem conexão**, mostrando os dados salvos.
-4. Toque num horário vazio e lance uma aula: ela aparece como **aguardando envio**.
-5. Religue a internet e toque em **Enviar agora** (ou reabra a agenda): a aula vai para o servidor.
-
-### Arquivos do SQLite no navegador
-
-`web/sqflite_sw.js` e `web/sqlite3.wasm` são gerados por `dart run sqflite_common_ffi_web:setup` e já estão no
-repositório.
-
-### Outro backend Supabase
-
-A URL e a chave pública podem ser trocadas no build, sem alterar o código:
+O app usa um backend real (Supabase: PostgreSQL + Auth + Storage). A URL e a chave pública podem ser trocadas no
+build, sem alterar o código:
 
 ```bash
 flutter run --dart-define=SUPABASE_URL=https://xxxx.supabase.co --dart-define=SUPABASE_KEY=sb_publishable_xxx
 ```
 
-A chave *publishable* é pública por natureza (vai dentro do app); não é senha nem token privado. A segurança dos
-dados é feita pelas policies RLS do banco.
+A chave *publishable* é pública por natureza (vai dentro do app); não é senha nem token. Quem protege os dados é o
+token do usuário somado às policies do banco e do Storage.
+
+## Segurança — o que o app faz e o que fica com o servidor
+
+- O token nunca é impresso em logs nem mostrado na tela.
+- No navegador, o armazenamento seguro cifra o token, mas a chave da cifra também fica no próprio navegador: protege
+  contra leitura casual, não contra quem controla o computador. No Android, a chave fica no Keystore do sistema.
+- Esconder telas no app é só organização da interface. Quem impede o acesso de fato é o servidor: sem token válido
+  a API responde 401; fora da própria pasta, 403.
+- O logout apaga o token do aparelho e avisa a API; um token já emitido continua válido até expirar (1 hora).

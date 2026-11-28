@@ -28,9 +28,7 @@ class Consulta<T> {
 /// interpreta o status HTTP, renova o token quando ele expira e converte qualquer
 /// falha em [ErroApp].
 class ApiService {
-  ApiService({http.Client? cliente, CacheRepository? cache})
-      : _http = cliente ?? http.Client(),
-        _cache = cache;
+  ApiService({http.Client? cliente, CacheRepository? cache}) : _http = cliente ?? http.Client(), _cache = cache;
 
   final http.Client _http;
   final CacheRepository? _cache;
@@ -45,8 +43,7 @@ class ApiService {
   Future<bool> Function()? renovarToken;
 
   /// GET — consultar dados.
-  Future<dynamic> get(String caminho, {Map<String, Object>? query}) =>
-      _enviar('GET', caminho, query: query);
+  Future<dynamic> get(String caminho, {Map<String, Object>? query}) => _enviar('GET', caminho, query: query);
 
   /// GET que guarda a resposta no SQLite. Sem internet, devolve a última
   /// resposta salva (se houver) em vez de falhar.
@@ -78,39 +75,19 @@ class ApiService {
     Map<String, Object>? query,
     Map<String, String>? cabecalhos,
     bool autenticado = true,
-  }) =>
-      _enviar(
-        'POST',
-        caminho,
-        corpo: corpo,
-        query: query,
-        cabecalhos: cabecalhos,
-        autenticado: autenticado,
-      );
+  }) => _enviar('POST', caminho, corpo: corpo, query: query, cabecalhos: cabecalhos, autenticado: autenticado);
 
   /// PUT — gravar o registro inteiro (cria ou substitui).
   Future<dynamic> put(String caminho, {required Object corpo, Map<String, Object>? query}) =>
-      _enviar(
-        'PUT',
-        caminho,
-        corpo: corpo,
-        query: query,
-        cabecalhos: const {'Prefer': 'return=representation'},
-      );
+      _enviar('PUT', caminho, corpo: corpo, query: query, cabecalhos: const {'Prefer': 'return=representation'});
 
   /// PATCH — alterar só alguns campos.
   Future<dynamic> patch(String caminho, {required Object corpo, Map<String, Object>? query}) =>
-      _enviar(
-        'PATCH',
-        caminho,
-        corpo: corpo,
-        query: query,
-        cabecalhos: const {'Prefer': 'return=representation'},
-      );
+      _enviar('PATCH', caminho, corpo: corpo, query: query, cabecalhos: const {'Prefer': 'return=representation'});
 
   /// DELETE — remover dados.
-  Future<void> delete(String caminho, {required Map<String, Object> query}) =>
-      _enviar('DELETE', caminho, query: query);
+  Future<dynamic> delete(String caminho, {Map<String, Object>? query, Object? corpo}) =>
+      _enviar('DELETE', caminho, query: query, corpo: corpo);
 
   /// Chama uma função do banco (`/rest/v1/rpc/<nome>`).
   Future<dynamic> rpc(String funcao, Map<String, Object?> parametros) =>
@@ -174,19 +151,12 @@ class ApiService {
     if (resposta.statusCode >= 200 && resposta.statusCode < 300) return json;
 
     // 401: token vencido. Renova uma vez e repete a requisição.
-    if (resposta.statusCode == 401 &&
+    if (statusEfetivo(resposta.statusCode, json) == 401 &&
         tokenAtual != null &&
         podeRenovar &&
         renovarToken != null &&
         await renovarToken!()) {
-      return _enviar(
-        metodo,
-        caminho,
-        corpo: corpo,
-        query: query,
-        cabecalhos: cabecalhos,
-        podeRenovar: false,
-      );
+      return _enviar(metodo, caminho, corpo: corpo, query: query, cabecalhos: cabecalhos, podeRenovar: false);
     }
     throw erroDaResposta(resposta.statusCode, json);
   }

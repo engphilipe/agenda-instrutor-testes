@@ -17,6 +17,9 @@ class Config {
   /// Tempo máximo de espera de cada requisição HTTP.
   static const timeout = Duration(seconds: 15);
 
+  /// Tamanho máximo de documento (o mesmo limite do bucket no servidor).
+  static const tamanhoMaximoDocumento = 5 * 1024 * 1024;
+
   /// Versão dos termos aceitos no cadastro (exigida pelo banco).
   static const versaoTermos = '2026-10';
 }

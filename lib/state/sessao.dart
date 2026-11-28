@@ -1,34 +1,34 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/modelos.dart';
 import '../repositories/cache_repository.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../services/perfil_service.dart';
+import '../services/token_storage.dart';
 import '../utils/erros.dart';
 
 enum EstadoSessao { carregando, deslogado, logado }
 
-/// Sessão do usuário: login, cadastro e saída. Os tokens ficam salvos no
-/// aparelho com SharedPreferences (localStorage no navegador), então o usuário
-/// continua logado ao fechar e abrir o app — inclusive sem internet, usando o
-/// perfil salvo no SQLite.
+/// Sessão do usuário: login, cadastro e logout.
+///
+/// O token de acesso recebido no login fica no armazenamento seguro
+/// ([TokenStorage]) e é enviado pelo [ApiService] no cabeçalho
+/// `Authorization: Bearer`. O usuário continua logado ao fechar e abrir o app —
+/// inclusive sem internet, usando o perfil salvo no SQLite. No logout o token é
+/// apagado do aparelho e as telas protegidas deixam de ser acessíveis.
 class Sessao extends ChangeNotifier {
-  Sessao(this._api, this._auth, this._perfis, this._cache) {
+  Sessao(this._api, this._auth, this._perfis, this._cache, this._tokens) {
     _api.token = () => _sessao?.accessToken;
     _api.usuarioId = () => _sessao?.usuarioId;
     _api.renovarToken = _renovar;
   }
 
-  static const _chave = 'sessao';
-
   final ApiService _api;
   final AuthService _auth;
   final PerfilService _perfis;
   final CacheRepository _cache;
+  final TokenStorage _tokens;
 
   SessaoAuth? _sessao;
   Perfil? _perfil;
@@ -42,11 +42,10 @@ class Sessao extends ChangeNotifier {
 
   /// Abre o app com a sessão salva, se houver.
   Future<void> restaurar() async {
-    final prefs = await SharedPreferences.getInstance();
-    final salvo = prefs.getString(_chave);
+    final salvo = await _tokens.ler();
     if (salvo == null) return _mudar(EstadoSessao.deslogado);
     try {
-      _sessao = SessaoAuth.fromJson(jsonDecode(salvo) as Map<String, dynamic>);
+      _sessao = salvo;
       if (_sessao!.expirada) {
         try {
           if (!await _renovar()) return _mudar(EstadoSessao.deslogado);
@@ -69,17 +68,14 @@ class Sessao extends ChangeNotifier {
   }
 
   /// Cria uma conta de instrutor e já entra nela.
-  Future<void> cadastrar({
-    required String nome,
-    required String email,
-    required String senha,
-  }) async {
+  Future<void> cadastrar({required String nome, required String email, required String senha}) async {
     await _iniciar(await _auth.cadastrar(nome: nome, email: email, senha: senha));
   }
 
-  /// Conta descartável para testar o app sem cadastro.
-  Future<void> entrarComoConvidado() async {
-    await _iniciar(await _auth.entrarComoConvidado());
+  /// Conta descartável para testar o app sem cadastro. Com [aluno], cria uma
+  /// conta de aluno, que não tem permissão para as telas do instrutor.
+  Future<void> entrarComoConvidado({bool aluno = false}) async {
+    await _iniciar(await _auth.entrarComoConvidado(aluno: aluno));
   }
 
   bool get convidado => AuthService.ehConvidado(email);
@@ -129,16 +125,12 @@ class Sessao extends ChangeNotifier {
     }
   }
 
-  Future<void> _salvar() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_chave, jsonEncode(_sessao!.toJson()));
-  }
+  Future<void> _salvar() => _tokens.salvar(_sessao!);
 
   Future<void> _limpar() async {
     _sessao = null;
     _perfil = null;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_chave);
+    await _tokens.apagar();
   }
 
   void _mudar(EstadoSessao estado) {

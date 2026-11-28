@@ -1,5 +1,5 @@
 name: agenda_instrutor_flutter
-description: "Agenda Instrutor - app Flutter (Android + Web)"
+description: "Agenda Instrutor - agenda e entrega de documentos (Flutter, Android + Web)"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -35,11 +35,15 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   http: ^1.6.0
-  shared_preferences: ^2.5.6
   provider: ^6.1.5+1
   sqflite: ^2.4.2+1
   sqflite_common_ffi_web: ^1.1.1
   path: ^1.9.1
+  dio: ^5.11.1
+  file_picker: ^13.4.1
+  flutter_local_notifications: ^22.3.3
+  flutter_secure_storage: ^11.2.0
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

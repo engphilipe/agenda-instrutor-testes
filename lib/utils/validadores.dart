@@ -2,6 +2,10 @@
 /// (formato esperado por `TextFormField.validator`).
 library;
 
+import '../config.dart';
+import '../models/documento.dart';
+import 'formatacao.dart';
+
 String somenteDigitos(String texto) => texto.replaceAll(RegExp(r'\D'), '');
 
 String? obrigatorio(String? valor, [String campo = 'Campo']) =>
@@ -42,13 +46,12 @@ String? validarTelefone(String? valor, {bool opcional = true}) {
   return null;
 }
 
-String? Function(String?) limiteDeTexto(int maximo, {bool obrigatorio = false}) =>
-    (valor) {
-      final v = valor?.trim() ?? '';
-      if (obrigatorio && v.isEmpty) return 'Campo obrigatório';
-      if (v.length > maximo) return 'Máximo de $maximo caracteres';
-      return null;
-    };
+String? Function(String?) limiteDeTexto(int maximo, {bool obrigatorio = false}) => (valor) {
+  final v = valor?.trim() ?? '';
+  if (obrigatorio && v.isEmpty) return 'Campo obrigatório';
+  if (v.length > maximo) return 'Máximo de $maximo caracteres';
+  return null;
+};
 
 /// Modelo do veículo: 2 a 80 caracteres (mesma regra da tabela).
 String? validarModelo(String? valor) {
@@ -65,5 +68,18 @@ String? validarAno(String? valor) {
   final ano = int.tryParse(v);
   final maximo = DateTime.now().year + 1;
   if (ano == null || ano < 1980 || ano > maximo) return 'Ano entre 1980 e $maximo';
+  return null;
+}
+
+/// Documento a enviar: obrigatório, PDF/PNG/JPG e até 5 MB.
+String? validarArquivo(ArquivoSelecionado? arquivo) {
+  if (arquivo == null) return 'Selecione um documento antes de enviar.';
+  if (arquivo.tipoMime == null) return 'Formato não aceito. Envie PDF, PNG ou JPG.';
+  if (arquivo.tamanho == 0) return 'O arquivo está vazio.';
+  if (arquivo.tamanho > Config.tamanhoMaximoDocumento) {
+    return 'O arquivo tem ${formatarTamanho(arquivo.tamanho)}. '
+        'O limite é ${formatarTamanho(Config.tamanhoMaximoDocumento)}.';
+  }
+  if (arquivo.bytes == null) return 'Não foi possível ler o arquivo. Selecione de novo.';
   return null;
 }

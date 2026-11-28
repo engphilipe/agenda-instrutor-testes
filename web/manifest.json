@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#101013",
     "theme_color": "#2563EB",
-    "description": "Agenda Instrutor - app Flutter (Android + Web)",
+    "description": "Agenda Instrutor - agenda e entrega de documentos (Flutter)",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
