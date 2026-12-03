@@ -1,23 +1,25 @@
-# A cada push na main: analisa, testa, publica a versão web no GitHub Pages
-# e gera o APK do Android (baixável na aba Actions, em "Artifacts").
-name: Publicar web
+# A cada push e pull request na main: analisa o código, roda os testes
+# unitários, confere o build web e gera o APK do Android (baixável na aba
+# Actions, em "Artifacts"). O teste de integração usa a API real e um
+# navegador/emulador, então roda localmente (ver docs/TESTES.md).
+name: CI
 
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
+  testes:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,10 +31,7 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build web --release --base-href /${{ github.event.repository.name }}/ --no-wasm-dry-run
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: build/web
+      - run: flutter build web --release --no-wasm-dry-run
 
   apk:
     runs-on: ubuntu-latest
@@ -53,13 +52,3 @@ jobs:
         with:
           name: agenda-instrutor-apk
           path: build/app/outputs/flutter-apk/app-release.apk
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4

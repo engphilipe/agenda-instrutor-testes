@@ -126,9 +126,9 @@ O teste de integração usa a API real: ele cria dois usuários fictícios (inst
 o seletor de arquivos nativo por um que devolve um PDF gerado em memória. Estratégia, ambiente, tabela com todos os
 casos, evidências, falhas encontradas e limitações: **[docs/TESTES.md](docs/TESTES.md)**.
 
-O workflow `.github/workflows/pages.yml` roda `flutter analyze` e `flutter test` e gera o **APK** a cada push na `main`
-(aba *Actions* → *Artifacts* → `agenda-instrutor-apk`). A publicação da versão web no GitHub Pages só funciona com o
-repositório público e o Pages ativado.
+O workflow `.github/workflows/ci.yml` roda `flutter analyze`, `flutter test` e o build web, e gera o **APK** a cada
+push na `main` (aba *Actions* → *Artifacts* → `agenda-instrutor-apk`). O teste de integração não roda no CI porque
+precisa de navegador ou emulador e usa a API real; ele é executado localmente (ver [docs/TESTES.md](docs/TESTES.md)).
 
 ## Organização das pastas
 
