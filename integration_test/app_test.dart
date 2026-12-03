@@ -162,6 +162,7 @@ Future<void> _esperar(
   final mensagens = find.byKey(Chaves.mensagemEnvio).evaluate().map((e) => (e.widget as Text).data);
   final avisos = find.byType(SnackBar).evaluate().length;
   final enviando = find.byKey(Chaves.progressoEnvio).evaluate().isNotEmpty;
+  fail('Tempo esgotado esperando: $alvo | mensagem na tela: $mensagens | snackbars: $avisos | enviando: $enviando');
 }
 
 /// Seletor usado no teste: devolve sempre o mesmo PDF pequeno, gerado em
