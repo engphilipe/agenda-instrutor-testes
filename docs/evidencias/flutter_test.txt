@@ -1,0 +1,71 @@
+$ flutter test --reporter expanded   (03/12/2026 17:50)
+00:00 +0: loading test/api_test.dart
+00:00 +0: test/api_test.dart: envia apikey e token e converte o JSON em objeto Dart
+00:00 +1: test/api_test.dart: renova o token vencido e repete a requisição
+00:00 +2: test/api_test.dart: falha de rede vira erro de conexão
+00:00 +3: test/api_test.dart: status 404 e 500 viram mensagens para o usuário
+00:00 +4: test/api_test.dart: JSON fora do formato esperado não derruba o app
+00:00 +5: test/api_test.dart: veículos: POST cria, PUT grava o registro inteiro e DELETE remove
+00:00 +6: test/core_test.dart: tempo (São Paulo = UTC-3) hora local vira instante UTC
+00:00 +7: test/core_test.dart: tempo (São Paulo = UTC-3) instante perto da meia-noite UTC cai no dia anterior em SP
+00:00 +8: test/core_test.dart: tempo (São Paulo = UTC-3) datas e horas em texto
+00:00 +9: test/core_test.dart: tempo (São Paulo = UTC-3) grade de 50 em 50 minutos, de 04:00 a 22:20 (igual ao banco)
+00:00 +10: test/core_test.dart: grade regra semanal abre horários; bloqueio fecha; extra abre; aula ocupa
+00:00 +11: test/core_test.dart: grade horário que já começou não é agendável
+00:00 +12: test/core_test.dart: grade semana padrão ↔ regras agrupa horários consecutivos
+00:00 +13: test/core_test.dart: grade última aula do dia fecha a regra em 23:10
+00:00 +14: test/core_test.dart: validadores e-mail
+00:00 +15: test/core_test.dart: validadores senha exige 8 caracteres com letras e números
+00:00 +16: test/core_test.dart: validadores telefone com DDD
+00:00 +17: test/core_test.dart: validadores veículo
+00:00 +18: test/core_test.dart: formatação moeda, telefone e aula
+00:00 +19: test/core_test.dart: erros código de regra do banco vira mensagem em português
+00:00 +20: test/core_test.dart: erros erros do Auth, de formato e do servidor
+00:00 +21: test/documentos_test.dart: validação do arquivo sem arquivo selecionado
+00:00 +22: test/documentos_test.dart: validação do arquivo formato fora de PDF/PNG/JPG
+00:00 +23: test/documentos_test.dart: validação do arquivo acima do limite de 5 MB (sem carregar o conteúdo)
+00:00 +24: test/documentos_test.dart: validação do arquivo PDF, PNG e JPG dentro do limite passam
+00:00 +25: test/documentos_test.dart: validação do arquivo nome e tamanho exibidos
+00:00 +26: test/documentos_test.dart: upload multipart (Dio) 200: POST multipart com Authorization: Bearer e progresso
+00:00 +27: test/documentos_test.dart: upload multipart (Dio) não envia nada sem arquivo válido
+00:00 +28: test/documentos_test.dart: upload multipart (Dio) 401: renova o token e envia de novo
+00:00 +29: test/documentos_test.dart: upload multipart (Dio) 401 sem renovação: sessão expirada
+Upload recusado: HTTP 401 (efetivo 401) {message: Invalid JWT}
+00:00 +30: test/documentos_test.dart: upload multipart (Dio) 403: pasta de outro usuário é recusada pelo servidor
+Upload recusado: HTTP 400 (efetivo 403) {statusCode: 403, error: Unauthorized, message: new row violates row-level security policy}
+00:00 +31: test/documentos_test.dart: upload multipart (Dio) 413: arquivo grande demais para o servidor
+Upload recusado: HTTP 413 (efetivo 413) {statusCode: 413, error: Payload too large}
+00:00 +32: test/documentos_test.dart: upload multipart (Dio) sem internet: erro de conexão
+00:00 +33: test/documentos_test.dart: lista os documentos enviados (GET da pasta do usuário)
+00:00 +34: test/documentos_test.dart: excluir: DELETE com o caminho no corpo
+00:00 +35: test/documentos_test.dart: Storage: token inválido no corpo conta como 401; 403 continua 403
+00:00 +36: test/documentos_test.dart: token: armazenamento e logout login guarda o token, requisições usam Bearer e logout apaga
+00:00 +37: test/persistencia_test.dart: SQLite: aulas pendentes (CRUD local) inserir, listar, marcar como sincronizada e excluir
+00:00 +38: test/persistencia_test.dart: SQLite: aulas pendentes (CRUD local) inserir, listar, marcar como sincronizada e excluir
+00:00 +39: test/persistencia_test.dart: cópia das consultas para usar sem internet com rede salva no SQLite; sem rede devolve a cópia
+00:00 +40: test/persistencia_test.dart: cópia das consultas para usar sem internet sem rede e sem cópia, o erro de conexão chega à tela
+00:00 +41: test/persistencia_test.dart: aula lançada sem internet (offline-first) fica no aparelho e é enviada quando a rede volta
+00:00 +42: test/persistencia_test.dart: aula lançada sem internet (offline-first) recusada pelo servidor guarda o motivo e não é reenviada sozinha
+00:00 +43: test/persistencia_test.dart: aula lançada sem internet (offline-first) recusada pelo servidor guarda o motivo e não é reenviada sozinha
+00:00 +44: test/persistencia_test.dart: aula lançada sem internet (offline-first) recusada pelo servidor guarda o motivo e não é reenviada sozinha
+00:00 +45: test/regras_negocio_test.dart: Regra 1 — validação do arquivo (req. 08: PDF/PNG/JPG até 5 MB) CT03 inválido: 1 byte acima do limite bloqueia o envio com mensagem
+00:00 +46: test/regras_negocio_test.dart: Regra 1 — validação do arquivo (req. 08: PDF/PNG/JPG até 5 MB) CT04 inválido: nenhum arquivo selecionado bloqueia o envio
+00:00 +47: test/regras_negocio_test.dart: Regra 1 — validação do arquivo (req. 08: PDF/PNG/JPG até 5 MB) CT05 inválido: formato fora de PDF/PNG/JPG é recusado
+00:00 +48: test/regras_negocio_test.dart: Regra 1 — validação do arquivo (req. 08: PDF/PNG/JPG até 5 MB) CT06 limite: extensão em maiúsculas (FOTO.JPG) é aceita
+00:00 +49: test/regras_negocio_test.dart: Regra 1 — validação do arquivo (req. 08: PDF/PNG/JPG até 5 MB) CT07 limite: arquivo vazio (0 byte) é recusado
+00:00 +50: test/regras_negocio_test.dart: Regra 2 — tamanho do arquivo para exibição (req. 07: B, KB, MB) CT08 válido: bytes, KB e MB com vírgula decimal
+00:00 +51: test/regras_negocio_test.dart: Regra 2 — tamanho do arquivo para exibição (req. 07: B, KB, MB) CT09 limite: troca de unidade em 1023/1024 bytes e em 1 MB
+00:00 +52: test/regras_negocio_test.dart: Regra 2 — tamanho do arquivo para exibição (req. 07: B, KB, MB) CT10 limite: 1 byte abaixo de 1 MB não aparece como "1024,0 KB"
+00:00 +53: test/regras_negocio_test.dart: Regra 2 — tamanho do arquivo para exibição (req. 07: B, KB, MB) CT11 limite: 0 byte
+00:00 +54: test/regras_negocio_test.dart: Regra 2 — tamanho do arquivo para exibição (req. 07: B, KB, MB) CT12 inválido: tamanho negativo é rejeitado
+00:00 +55: test/regras_negocio_test.dart: Regra 3 — campos do login (req. 01: e-mail válido e senha obrigatória) CT13 válido: e-mail bem formado e senha preenchida
+00:00 +56: test/regras_negocio_test.dart: Regra 3 — campos do login (req. 01: e-mail válido e senha obrigatória) CT14 limite: espaços em volta do e-mail e domínio de 2 letras são aceitos
+00:00 +57: test/regras_negocio_test.dart: Regra 3 — campos do login (req. 01: e-mail válido e senha obrigatória) CT15 limite: domínio de 1 letra e senha só com espaços são recusados
+00:00 +58: test/regras_negocio_test.dart: Regra 3 — campos do login (req. 01: e-mail válido e senha obrigatória) CT16 inválido: e-mail vazio, sem @ ou sem domínio; senha vazia
+00:00 +59: test/regras_negocio_test.dart: Regra 4 — códigos HTTP da API em mensagens (req. 11: 200, 401, 403 e outros) CT17 válido: 200 é sucesso e não vira erro
+00:00 +60: test/regras_negocio_test.dart: Regra 4 — códigos HTTP da API em mensagens (req. 11: 200, 401, 403 e outros) CT18 válido: 401 pede novo login; 403 informa falta de permissão
+00:00 +61: test/regras_negocio_test.dart: Regra 4 — códigos HTTP da API em mensagens (req. 11: 200, 401, 403 e outros) CT19 limite: Storage responde 400 com o código real no corpo
+00:00 +62: test/regras_negocio_test.dart: Regra 4 — códigos HTTP da API em mensagens (req. 11: 200, 401, 403 e outros) CT20 limite: 499 é erro genérico; 500 é serviço indisponível
+00:00 +63: test/regras_negocio_test.dart: Regra 4 — códigos HTTP da API em mensagens (req. 11: 200, 401, 403 e outros) CT21 inválido: 413 e 415 explicam o motivo da recusa
+00:00 +64: test/regras_negocio_test.dart: Regra 4 — códigos HTTP da API em mensagens (req. 11: 200, 401, 403 e outros) CT22 inválido: corpo que não é JSON não derruba a conversão
+00:00 +65: All tests passed!

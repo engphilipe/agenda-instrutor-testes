@@ -44,7 +44,7 @@ void main() {
   // Cada teste começa deslogado: nenhum depende do token deixado por outro.
   setUp(() => TokenStorageSeguro().apagar());
 
-  testWidgets('CT-I01: login com credenciais válidas exibe a área restrita', (tester) async {
+  testWidgets('CT23: login com credenciais válidas exibe a área restrita', (tester) async {
     // Preparação
     await _abrirApp(tester);
 
@@ -58,7 +58,7 @@ void main() {
     expect(salvo?.accessToken, isNotEmpty);
   });
 
-  testWidgets('CT-I02: login com senha incorreta mostra erro e não entra', (tester) async {
+  testWidgets('CT24: login com senha incorreta mostra erro e não entra', (tester) async {
     // Preparação
     await _abrirApp(tester);
 
@@ -72,7 +72,7 @@ void main() {
     expect(await TokenStorageSeguro().ler(), isNull);
   });
 
-  testWidgets('CT-I03: usuário autenticado sem permissão (aluno) não acessa a área restrita', (tester) async {
+  testWidgets('CT25: usuário autenticado sem permissão (aluno) não acessa a área restrita', (tester) async {
     // Preparação
     await _abrirApp(tester);
 
@@ -85,7 +85,7 @@ void main() {
     expect(find.byKey(Chaves.abaDocumentos), findsNothing);
   });
 
-  testWidgets('CT-I04: fluxo completo — enviar sem arquivo, selecionar, enviar, sucesso e logout', (tester) async {
+  testWidgets('CT26: fluxo completo — enviar sem arquivo, selecionar, enviar, sucesso e logout', (tester) async {
     // Preparação: logado como instrutor, na aba Documentos.
     await _abrirApp(tester);
     await _entrar(tester, instrutor.email, instrutor.senha);

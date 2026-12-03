@@ -1,162 +1,176 @@
-# Agenda Instrutor — Entrega de Documentos (Flutter) · Etapa 3
+# Agenda Instrutor — Documentos (Flutter)
 
-Aplicativo **Flutter/Dart** (Android e Web) em que o **instrutor de direção** faz login, envia documentos
-(PDF, PNG ou JPG) para a API com barra de progresso e recebe uma **notificação local** quando o envio é concluído.
+Aplicativo **Flutter/Dart** (Android e Web) do sistema **Agenda Instrutor**, para **instrutores de direção
+autônomos**. Trabalho final de *Desenvolvimento de Aplicações Móveis e Distribuídas*: API REST real, autenticação
+por token, upload de arquivos, notificação local, **testes automatizados** e **documentação técnica**.
 
-Este projeto continua o trabalho da Etapa 2 ([agenda-instrutor-flutter](https://github.com/engphilipe/agenda-instrutor-flutter)):
-a agenda de aulas, os horários, os veículos e o perfil continuam no app. A Etapa 3 acrescentou a autenticação
-por token com armazenamento seguro, o controle de acesso por perfil, o upload de documentos e as notificações.
+## Tema e objetivo
 
-**Versão web publicada:** https://engphilipe.github.io/agenda-instrutor-documentos/ — gerada a cada push na
-`main` pelo workflow `.github/workflows/pages.yml`, que também roda `flutter analyze`, `flutter test` e gera o
-**APK do Android** (aba *Actions* → execução mais recente → *Artifacts* → `agenda-instrutor-apk`).
+**Tema:** gestão do instrutor de direção — agenda de aulas e entrega de documentos.
 
-## Como testar (sem cadastro)
+**Objetivo:** o instrutor entra com e-mail e senha, organiza a agenda (aulas de 50 minutos, horários abertos,
+veículos) e **envia os documentos que comprovam que pode dar aulas** para a plataforma, que os guarda em um
+armazenamento privado.
 
-1. Na tela de login, toque em **Entrar como convidado**. O app cria uma conta de instrutor de teste na hora e recebe
-   o token de acesso.
-2. Abra a aba **Documentos**.
-3. Toque em **Enviar** sem escolher nada: o envio é bloqueado ("Selecione um documento antes de enviar").
-4. Toque em **Selecionar documento**, escolha um PDF, PNG ou JPG e confira o **nome e o tamanho**. Um arquivo acima
-   de 5 MB ou de outro formato é recusado na hora.
-5. Toque em **Enviar**: a barra mostra o progresso. Ao terminar, aparece a **notificação** "Documento enviado" e o
-   arquivo entra na lista **Enviados** (tocar abre o arquivo; a lixeira exclui).
-6. **Perfil → Sair**: o token é apagado e as telas protegidas deixam de abrir.
-7. Para ver o **controle de acesso**, use **Testar com uma conta sem permissão (aluno)**: a conta entra, mas não
-   acessa a agenda nem os documentos.
+**O que o arquivo enviado representa:** um **documento do instrutor** — por exemplo a CNH com a observação EAR, a
+credencial de instrutor emitida pelo Detran, o certificado do curso de instrutor ou o documento do veículo usado nas
+aulas. São aceitos **PDF, PNG ou JPG de até 5 MB**. Só o próprio instrutor (e os administradores da plataforma)
+consegue ver os arquivos.
 
-> **Notificações no navegador:** o navegador pede permissão no primeiro envio. No **iPhone (Safari)** a web só
-> exibe notificações se o site for adicionado à tela de início; fora disso, o app avisa o resultado dentro da tela.
-> No **Android** (APK ou Chrome) a notificação aparece normalmente.
+Este repositório continua o trabalho das etapas anteriores
+([agenda-instrutor-flutter](https://github.com/engphilipe/agenda-instrutor-flutter) → agenda-instrutor-documentos)
+e acrescenta os testes de integração, a reorganização dos testes unitários, as correções encontradas pelos testes e
+a documentação.
 
-## Requisitos da Etapa 3 × onde estão no código
+## Funcionalidades
 
-| Nº | Requisito                    | Como foi feito                                                                                                                                                                                         | Onde                                                                    |
-| -- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| 01 | Tela de login                | E-mail e senha com validação.                                                                                                                                                                         | `screens/auth/entrar.dart`                                              |
-| 02 | Autenticação por token       | `POST /auth/v1/token?grant_type=password` → a API devolve `access_token` (JWT), `refresh_token` e validade.                                                                                           | `services/auth_service.dart`                                            |
-| 03 | Armazenamento do token       | **flutter_secure_storage**: Keystore no Android, Keychain no iOS, cifrado (AES-GCM/WebCrypto) no navegador. O token não vai para SharedPreferences nem SQLite.                                          | `services/token_storage.dart`, `state/sessao.dart`                      |
-| 04 | Requisições autenticadas     | Todas as requisições protegidas levam `Authorization: Bearer <token>` (http e Dio). Token vencido é renovado com o refresh token e a requisição é repetida uma vez.                                     | `services/api_service.dart`, `services/documentos_service.dart`         |
-| 05 | Controle de acesso           | Sem login, só a tela de entrar. Logado, só a conta **instrutor** acessa a agenda e os documentos; a conta de aluno vê "Acesso restrito". No servidor, as policies (RLS) deixam cada usuário ler e gravar só na própria pasta. | `main.dart` (`Raiz`), policies do bucket                                |
-| 06 | Seleção de arquivos          | **file_picker** com filtro `pdf`, `png`, `jpg`, `jpeg`. Cancelar o seletor não gera erro.                                                                                                             | `screens/instrutor/documentos_tela.dart`                                |
-| 07 | Informações do arquivo       | Nome e tamanho (ex.: `391,0 KB`) antes do envio.                                                                                                                                                       | `documentos_tela.dart`, `utils/formatacao.dart`                         |
-| 08 | Validação                    | Bloqueia o envio sem arquivo, com formato diferente de PDF/PNG/JPG ou **acima de 5 MB** (limite do grupo, igual ao do servidor). Arquivo grande nem é carregado na memória.                             | `utils/validadores.dart` (`validarArquivo`)                             |
-| 09 | Upload para API              | **Dio** + `FormData`/`MultipartFile`: `POST /storage/v1/object/instructor-documents/<usuário>/entregas/<arquivo>` em `multipart/form-data`, campo `arquivo`, com o tipo MIME correto.                  | `services/documentos_service.dart`                                      |
-| 10 | Progresso do upload          | `onSendProgress` → `LinearProgressIndicator` + "45% (180 KB de 391 KB)".                                                                                                                               | `documentos_tela.dart`                                                  |
-| 11 | Tratamento de respostas      | **200** sucesso; **401** token inválido/vencido → renova e tenta de novo, senão "Sua sessão expirou"; **403** "Sem permissão…"; 413 arquivo grande; 415 tipo não aceito; 5xx, timeout e sem internet com mensagem própria. | `utils/erros.dart` (`statusEfetivo`, `erroDoUpload`)                    |
-| 12 | Notificação                  | **flutter_local_notifications** (Android e web): "Documento enviado" só depois da confirmação de sucesso da API. Permissão pedida no toque em "Enviar".                                                 | `services/notificacao_service.dart`                                     |
-| 13 | Logout                       | Apaga o token do armazenamento seguro e a cópia local dos dados, avisa a API (`/auth/v1/logout`) e volta para o login.                                                                                  | `state/sessao.dart` (`sair`)                                            |
+| Tela | O que faz |
+| ---- | --------- |
+| **Login** | E-mail e senha enviados à API; recebe e guarda o token. Também: cadastro, *Entrar como convidado* (cria uma conta de instrutor de teste na hora) e *Testar com uma conta sem permissão (aluno)*. |
+| **Documentos** | Selecionar PDF/PNG/JPG, conferir nome e tamanho, enviar com barra de progresso, notificação local ao concluir; lista dos enviados (abrir e excluir). |
+| **Agenda** | Os 23 horários do dia (04:00 a 22:20): aulas, horários abertos e fechados; lançar, cancelar e registrar aula concluída ou falta. |
+| **Horários** | Semana padrão: quais horários ficam abertos em cada dia. |
+| **Veículos** | Listar, cadastrar, editar e excluir (GET, POST, PUT, DELETE). |
+| **Perfil** | Nome, telefone e **Sair** (logout). |
 
-### Contrato da API de documentos (Supabase Storage)
+Controle de acesso: sem login só existe a tela de entrar; uma conta de **aluno** autentica, mas vê "Acesso restrito a
+instrutores"; só a conta de **instrutor** acessa as telas acima. O servidor aplica as mesmas regras (RLS).
 
-| Operação | Requisição                                                                                       | Resposta de sucesso                        |
-| -------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| Login    | `POST /auth/v1/token?grant_type=password` · JSON `{email, password}`                             | `200` `{access_token, refresh_token, ...}` |
-| Enviar   | `POST /storage/v1/object/instructor-documents/<id>/entregas/<arquivo>` · `multipart/form-data`   | `200` `{Key, Id}`                          |
-| Listar   | `POST /storage/v1/object/list/instructor-documents` · `{prefix: "<id>/entregas/"}`               | `200` lista com nome, tamanho e data       |
-| Abrir    | `POST /storage/v1/object/sign/instructor-documents/<caminho>` · `{expiresIn: 300}`               | `200` link temporário (5 min)              |
-| Excluir  | `DELETE /storage/v1/object/instructor-documents` · `{prefixes: [<caminho>]}`                     | `200` arquivos removidos                   |
+### Requisitos 01–13 × onde estão no código
 
-Regras do servidor: bucket **privado**, só `application/pdf`, `image/png`, `image/jpeg`, até **5 MB**, e cada usuário
-só grava, lê e apaga dentro da pasta com o próprio id (o `sub` do token).
+| Nº | Requisito | Como foi feito | Onde |
+| -- | --------- | -------------- | ---- |
+| 01 | Tela de login | E-mail e senha com validação | `screens/auth/entrar.dart`, `utils/validadores.dart` |
+| 02 | Autenticação por token | `POST /auth/v1/token?grant_type=password` devolve `access_token` (JWT) e `refresh_token` | `services/auth_service.dart` |
+| 03 | Armazenamento do token | `flutter_secure_storage` (Keystore no Android, Keychain no iOS, WebCrypto no navegador); nunca em SharedPreferences ou SQLite | `services/token_storage.dart`, `state/sessao.dart` |
+| 04 | Requisições autenticadas | `Authorization: Bearer <token>` em toda requisição protegida (http e Dio); token vencido é renovado e a requisição repetida uma vez | `services/api_service.dart`, `services/documentos_service.dart` |
+| 05 | Controle de acesso | Telas por estado da sessão e perfil (`instructor`/`student`); RLS no servidor | `app.dart` (`Raiz`) |
+| 06 | Seleção de arquivos | `file_picker` filtrado em `pdf`, `png`, `jpg`, `jpeg`; cancelar não é erro | `services/seletor_arquivo.dart` |
+| 07 | Informações do arquivo | Nome e tamanho (ex.: `391,0 KB`) antes do envio | `screens/instrutor/documentos_tela.dart`, `utils/formatacao.dart` |
+| 08 | Validação | Bloqueia sem arquivo, formato errado, arquivo vazio ou **acima de 5 MB** (mesmo limite do servidor) | `utils/validadores.dart` (`validarArquivo`) |
+| 09 | Upload para API | Dio + `FormData`/`MultipartFile`: `POST` `multipart/form-data`, campo `arquivo` | `services/documentos_service.dart` |
+| 10 | Progresso do upload | `onSendProgress` → `LinearProgressIndicator` + "45% (180 KB de 391 KB)" | `documentos_tela.dart` |
+| 11 | Tratamento de respostas | 200 sucesso; 401 renova ou "sessão expirou"; 403 "sem permissão"; 413, 415, 5xx, timeout e sem internet | `utils/erros.dart` |
+| 12 | Notificação | `flutter_local_notifications` (Android e web), só após o 200 da API | `services/notificacao_service.dart` |
+| 13 | Logout | Apaga o token do armazenamento seguro e os dados locais, avisa a API e volta ao login | `state/sessao.dart` (`sair`) |
 
-O Storage responde os erros de permissão e de token com HTTP `400` e o código real no corpo, por exemplo
-`{"statusCode": "403", "message": "new row violates row-level security policy"}` ou
-`{"statusCode": "403", "message": "JWS Protected Header is invalid"}`. O app lê esse código (`statusEfetivo`): token
-inválido ou vencido vira **401**, sem permissão continua **403**.
+## Tecnologias e versões
 
-### Fluxo
+| Item | Versão |
+| ---- | ------ |
+| Flutter | 3.41.6 (stable) |
+| Dart | 3.11.4 |
+| Backend | Supabase (PostgreSQL + Auth + Storage), API REST |
 
-```
-Login (e-mail + senha) ──POST /auth/v1/token──▶ API devolve o token
-        │                                              │
-        │                         token salvo no armazenamento seguro
-        ▼
-Documentos: selecionar (file_picker) → nome e tamanho → validação
-        │
-        └─POST multipart/form-data + Authorization: Bearer──▶ Storage valida token, pasta, tipo e tamanho
-                         │ progresso (onSendProgress)                  │
-                         ▼                                             ▼
-                  barra de progresso                     200 → notificação local "Documento enviado"
-                                                         401 → renova o token / volta ao login
-                                                         403 → "Sem permissão"
-```
+| Pacote | Versão | Uso |
+| ------ | ------ | --- |
+| `dio` | 5.11.1 | upload multipart com progresso |
+| `http` | 1.6.0 | demais requisições REST |
+| `file_picker` | 13.4.1 | seletor de arquivos do aparelho |
+| `flutter_local_notifications` | 22.3.3 | notificação local |
+| `flutter_secure_storage` | 11.2.0 | token no armazenamento seguro |
+| `provider` | 6.1.5+1 | injeção de dependências e estado da sessão |
+| `sqflite` / `sqflite_common_ffi_web` | 2.4.2+1 / 1.1.1 | cópia local para uso sem internet |
+| `url_launcher` | 6.3.3 | abrir o documento enviado (link temporário) |
+| `flutter_test` | SDK | testes unitários |
+| `integration_test` / `flutter_driver` | SDK | teste de integração (Android ou Chrome) |
+| `sqflite_common_ffi` | 2.4.0+3 | SQLite nos testes unitários |
+| `flutter_lints` | 6.0.0 | análise estática |
 
-## Funcionalidades da Etapa 2 (continuam no app)
-
-| Tela         | O que faz                                                                                                                                         |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Agenda**   | Os 23 horários do dia (aulas de 50 min, de 04:00 a 22:20): aulas, horários abertos e fechados. Lançar aula, cancelar, registrar concluída/falta. |
-| **Horários** | Semana padrão: quais horários ficam abertos em cada dia da semana.                                                                               |
-| **Veículos** | Listar, cadastrar, editar e excluir veículos (GET, POST, PUT, DELETE).                                                                           |
-| **Perfil**   | Nome, telefone e sair.                                                                                                                            |
-
-Persistência local com **SQLite** (cópia das consultas para usar sem internet e aulas lançadas offline, sincronizadas
-depois).
-
-## Arquitetura
-
-```
-lib/
-├── main.dart                     inicialização, injeção de dependências (provider) e controle de acesso
-├── config.dart                   URL e chave pública do Supabase, limite de 5 MB
-├── models/                       documento.dart, aula.dart, perfil.dart, sessao_auth.dart, veiculo.dart …
-├── services/
-│   ├── api_service.dart          cliente HTTP (http): cabeçalhos, Bearer, timeout, status, renovação do token
-│   ├── auth_service.dart         login, cadastro, convidado, renovação e logout
-│   ├── token_storage.dart        token no armazenamento seguro (flutter_secure_storage)
-│   ├── documentos_service.dart   upload multipart com progresso (Dio), listar, abrir e excluir
-│   ├── notificacao_service.dart  notificações locais (flutter_local_notifications)
-│   └── …                         agenda, aulas, veículos, perfil, sincronização
-├── database/ e repositories/     SQLite (cache e aulas offline)
-├── state/sessao.dart             sessão (ChangeNotifier): login, restauração e logout
-├── screens/                      auth, instrutor (agenda, horários, veículos, documentos), perfil
-├── widgets/ · theme/ · utils/    componentes, tema, erros, validadores e formatação
-test/                             43 testes (upload multipart, 200/401/403/413, validação, token e logout, SQLite…)
-```
-
-As telas não montam requisições; os services não desenham nada.
-
-## Como rodar
+## Instalação e execução
 
 Pré-requisitos: Flutter 3.41+ (Dart 3.11+). Para Android: Android Studio com SDK e um emulador ou aparelho.
 
 ```bash
+git clone https://github.com/engphilipe/agenda-instrutor-testes.git
+cd agenda-instrutor-testes
 flutter pub get
 flutter run -d chrome      # navegador
 flutter run -d android     # emulador ou aparelho
 flutter build apk --release
-flutter test
-flutter analyze
 ```
 
-> O Gradle do projeto (8.14) precisa de Java 17 a 24. Se o seu Java padrão for mais novo, aponte para o JDK do
-> Android Studio: `flutter config --jdk-dir="C:\Program Files\Android\Android Studio\jbr"`.
+> O Gradle do projeto (8.14) precisa de Java 17 a 24. Se o Java padrão for mais novo:
+> `flutter config --jdk-dir="C:\Program Files\Android\Android Studio\jbr"`.
 
-**Android:** o app pede permissão de notificação (Android 13+) no primeiro envio. O manifesto declara `INTERNET` e
-`POST_NOTIFICATIONS`, e o Gradle ativa o *core library desugaring* exigido pelo `flutter_local_notifications`.
+**Para testar sem cadastro:** na tela de login, toque em **Entrar como convidado** (cria uma conta de instrutor de
+teste) ou em **Testar com uma conta sem permissão (aluno)**.
 
-**Web:** o `flutter_local_notifications` registra o próprio service worker
-(`assets/packages/flutter_local_notifications_web/web/notifications_service_worker.js`). O SQLite web usa
-`web/sqflite_sw.js` e `web/sqlite3.wasm` (gerados por `dart run sqflite_common_ffi_web:setup`).
+### API e configuração
 
-### Backend
-
-O app usa um backend real (Supabase: PostgreSQL + Auth + Storage). A URL e a chave pública podem ser trocadas no
-build, sem alterar o código:
+A API já está no ar; não é preciso subir servidor para rodar o app. O endereço e a chave pública ficam em
+`lib/config.dart` e podem ser trocados no build, sem alterar o código:
 
 ```bash
-flutter run --dart-define=SUPABASE_URL=https://xxxx.supabase.co --dart-define=SUPABASE_KEY=sb_publishable_xxx
+flutter run --dart-define=SUPABASE_URL=https://<projeto>.supabase.co --dart-define=SUPABASE_KEY=<chave publishable>
 ```
 
-A chave *publishable* é pública por natureza (vai dentro do app); não é senha nem token. Quem protege os dados é o
-token do usuário somado às policies do banco e do Storage.
+A chave *publishable* é pública por natureza (vai em qualquer app cliente). Nenhuma senha, token ou chave privada está
+no repositório. Endpoints, formatos e códigos de status: **[docs/API.md](docs/API.md)**. Bucket e políticas de acesso
+do servidor usados pelo app: [docs/storage_documentos.sql](docs/storage_documentos.sql).
 
-## Segurança — o que o app faz e o que fica com o servidor
+**Android:** o app pede permissão de notificação (Android 13+) no primeiro envio; o manifesto declara `INTERNET` e
+`POST_NOTIFICATIONS`. **Web:** o navegador pede a permissão no primeiro envio; no iPhone (Safari) só há notificação
+com o site instalado na tela de início — fora disso o app avisa dentro da tela.
 
-- O token nunca é impresso em logs nem mostrado na tela.
-- No navegador, o armazenamento seguro cifra o token, mas a chave da cifra também fica no próprio navegador: protege
-  contra leitura casual, não contra quem controla o computador. No Android, a chave fica no Keystore do sistema.
-- Esconder telas no app é só organização da interface. Quem impede o acesso de fato é o servidor: sem token válido
-  a API responde 401; fora da própria pasta, 403.
+## Testes
+
+| Tipo | Comando | Casos |
+| ---- | ------- | ----- |
+| Unitários | `flutter test` | 65 |
+| Integração (Android) | `flutter test integration_test/app_test.dart` | 4 |
+| Integração (Chrome) | `chromedriver --port=4444` e depois `flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_test.dart -d chrome` | 4 |
+| Análise estática | `flutter analyze` | — |
+
+O teste de integração usa a API real: ele cria dois usuários fictícios (instrutor e aluno) a cada execução e troca só
+o seletor de arquivos nativo por um que devolve um PDF gerado em memória. Estratégia, ambiente, tabela com todos os
+casos, evidências, falhas encontradas e limitações: **[docs/TESTES.md](docs/TESTES.md)**.
+
+O workflow `.github/workflows/pages.yml` roda `flutter analyze` e `flutter test` e gera o **APK** a cada push na `main`
+(aba *Actions* → *Artifacts* → `agenda-instrutor-apk`). A publicação da versão web no GitHub Pages só funciona com o
+repositório público e o Pages ativado.
+
+## Organização das pastas
+
+```
+lib/
+├── main.dart                     ponto de entrada: runApp(criarApp())
+├── app.dart                      criarApp(): injeção de dependências (provider) e controle de acesso (Raiz)
+├── chaves.dart                   Keys dos componentes usados pelo teste de integração
+├── config.dart                   URL e chave pública da API, limite de 5 MB, timeout
+├── models/                       documento, aula, perfil, sessão (token), veículo
+├── services/
+│   ├── api_service.dart          cliente HTTP: cabeçalhos, Bearer, timeout, status, renovação do token
+│   ├── auth_service.dart         login, cadastro, convidado, renovação e logout
+│   ├── token_storage.dart        token no armazenamento seguro
+│   ├── seletor_arquivo.dart      escolha do arquivo (file_picker), substituível nos testes
+│   ├── documentos_service.dart   upload multipart com progresso (Dio), listar, abrir e excluir
+│   ├── notificacao_service.dart  notificações locais
+│   └── …                         agenda, aulas, veículos, perfil, sincronização offline
+├── state/sessao.dart             sessão: login, restauração e logout
+├── database/, repositories/      SQLite (cópia das consultas e aulas lançadas sem internet)
+├── screens/                      auth (login, cadastro), instrutor (agenda, horários, veículos, documentos), perfil
+└── widgets/, theme/, utils/      componentes, tema, erros, validadores e formatação
+test/                             65 testes unitários (regras de negócio, serviços, upload, token, SQLite)
+integration_test/app_test.dart    teste de integração do fluxo principal (API real)
+test_driver/                      driver para rodar o teste de integração no Chrome
+docs/                             API.md, TESTES.md, storage_documentos.sql e evidências das execuções
+```
+
+As telas não montam requisições; os services não desenham nada. Classes e funções públicas principais têm comentários
+de documentação (`///`); a documentação HTML pode ser gerada com `dart doc`.
+
+## Segurança
+
+- O token nunca é impresso em logs nem mostrado na tela; erros técnicos vão para o log só com status e corpo.
+- No navegador, o armazenamento seguro cifra o token, mas a chave da cifra também fica no navegador: protege contra
+  leitura casual, não contra quem controla o computador. No Android a chave fica no Keystore.
+- Esconder telas é só organização da interface; quem impede o acesso é o servidor (401 sem token válido, 403 fora da
+  própria pasta).
 - O logout apaga o token do aparelho e avisa a API; um token já emitido continua válido até expirar (1 hora).
+
+## Autores
+
+<!-- TODO: preencher com os nomes completos dos integrantes do grupo antes da entrega -->
+- Philipe Augusto
+- *(demais integrantes do grupo)*
