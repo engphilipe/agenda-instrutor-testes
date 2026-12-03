@@ -12,7 +12,7 @@ de execução, as falhas encontradas e o que não pôde ser automatizado.
 | Unitário — serviços, upload, token, SQLite | `test/api_test.dart`, `test/documentos_test.dart`, `test/core_test.dart`, `test/persistencia_test.dart` | 43 | 43 passaram |
 | Integração (API real)   | `integration_test/app_test.dart`      | 4     | 4 passaram         |
 | **Total automatizado**  |                                       | **69** | **69 passaram**   |
-| Verificação manual      | seção 7                               | 4     | ver seção 7        |
+| Verificação manual (seletor, notificação, 6 MB, 403 real) | seção 7 | 4 | 4 passaram |
 
 Defeitos encontrados pelos testes e corrigidos: **5** (seção 6).
 
@@ -212,12 +212,23 @@ mensagem que estava na tela, se havia aviso (SnackBar) e se o envio ainda estava
 
 ## 7. O que não foi testado automaticamente e como foi verificado
 
-| ID | O quê | Por que não é automatizável aqui | Como verificar | Status |
-| -- | ----- | -------------------------------- | -------------- | ------ |
-| CT-M01 | Seletor de arquivos nativo (`SeletorArquivoNativo`) | Janela do sistema operacional, fora do controle do teste | No app: Documentos → Selecionar documento → escolher um PDF real; conferir nome e tamanho; cancelar o seletor e conferir que a tela não muda | ☐ a preencher pelo grupo |
-| CT-M02 | Exibição da notificação local "Documento enviado" | A notificação é desenhada pelo sistema/navegador, fora da árvore de widgets; no Chrome automatizado a permissão não é concedida | Android (APK) ou Chrome: enviar um documento, aceitar a permissão e conferir a notificação; negar a permissão e conferir o aviso dentro da tela | ☐ a preencher pelo grupo |
-| CT-M03 | Arquivo real acima de 5 MB pelo seletor | Depende do seletor nativo | Selecionar um arquivo > 5 MB e conferir o bloqueio com a mensagem (a regra em si está coberta por CT03 e CT29) | ☐ a preencher pelo grupo |
-| CT-M04 | 403 de verdade no servidor | O app nunca monta um caminho fora da pasta do usuário | Coberto por CT36 com a resposta real copiada do Storage; pode ser reproduzido com `curl` enviando para a pasta de outro id | ☐ a preencher pelo grupo |
+Executados em 03/12/2026 com o **build de release para web** (`flutter build web --release`, servido em
+`http://localhost:8090`) e a API real, com contas de convidado (instrutor) criadas na hora.
+
+| ID | O quê | Por que não é automatizável | Como foi verificado | Resultado | Status |
+| -- | ----- | --------------------------- | ------------------- | --------- | ------ |
+| CT-M01 | Seletor de arquivos real (`SeletorArquivoNativo` / `file_picker`) e upload de um PDF real | A janela de escolha é do sistema operacional | Na web, o `file_picker` cria um `<input type=file>` e lê o arquivo no evento `change`. Só a escolha na janela foi substituída (um script entrega o arquivo `CNH-instrutor.pdf`, 123.075 bytes, ao input); o resto é o código de produção. Também foi testado o cancelamento (evento `cancel`, sem arquivo). | Filtro do input: `.pdf, .png, .jpg, .jpeg`, um arquivo por vez. Cancelar: tela inalterada, sem erro. PDF: nome e `120,2 KB` exibidos, upload aceito pela API, arquivo listado em "Enviados" | ✅ Passou |
+| CT-M02 | Notificação local "Documento enviado" | A notificação é desenhada pelo sistema/navegador, fora da árvore de widgets | **Permissão negada** (painel do navegador do Claude, que bloqueia notificações): enviar e conferir o aviso na tela. **Permissão concedida** (Chrome separado, perfil temporário, permissão `notifications` concedida à origem): enviar e consultar `registration.getNotifications()` do service worker do plugin | Negada: upload concluído e "(As notificações estão bloqueadas neste aparelho/navegador.)" na tela. Concedida: sucesso sem o aviso e notificação registrada com título **"Documento enviado"** e corpo **"CNH-instrutor.pdf" foi recebido pelo servidor com sucesso.** | ✅ Passou |
+| CT-M03 | Arquivo real acima de 5 MB pelo seletor | Depende do seletor | Mesmo procedimento do CT-M01 com `documento-grande-6MB.pdf` (6.291.651 bytes); depois tocar em Enviar e conferir as requisições de rede | "O arquivo tem 6,0 MB. O limite é 5 MB." e **nenhuma** requisição de upload enviada | ✅ Passou |
+| CT-M04 | 403 real do servidor | O app nunca monta um caminho fora da pasta do usuário | Script [`ct-m04_403_servidor.py`](evidencias/ct-m04_403_servidor.py) contra a API real: dois instrutores fictícios A e B | A na própria pasta: **200**. A na pasta de B: 400 com `statusCode` **403** (RLS). Sem token: 403. Token adulterado: 403 "signature verification failed" (o app trata como **401**). Pasta de B continua vazia | ✅ Passou |
+
+Observações:
+
+- No CT-M02 com permissão concedida, o Windows não exibiu o balão na tela para o Chrome controlado por automação; a
+  existência da notificação foi confirmada pelo próprio navegador (`getNotifications()`). Em um aparelho Android ou
+  num Chrome comum ela aparece como balão do sistema.
+- O CT-M01 não exercita a janela do Windows/Android em si (ela é do sistema operacional), e sim tudo o que o app faz
+  com o arquivo escolhido nela.
 
 Limitações conhecidas:
 
@@ -234,6 +245,14 @@ Saídas completas do terminal, da última execução:
 
 - [`evidencias/flutter_test.txt`](evidencias/flutter_test.txt) — `flutter test --reporter expanded`: **65 testes, todos passaram**.
 - [`evidencias/integration_test.txt`](evidencias/integration_test.txt) — `flutter drive … -d chrome`: **4 testes, todos passaram**.
+- Verificação manual (seção 7):
+  - [`ct-m01_seletor_cancelado.jpg`](evidencias/ct-m01_seletor_cancelado.jpg) — seletor cancelado, tela inalterada
+  - [`ct-m01_pdf_enviado_notificacao_negada.jpg`](evidencias/ct-m01_pdf_enviado_notificacao_negada.jpg) — PDF real enviado; aviso de notificação bloqueada
+  - [`ct-m02_pdf_selecionado.png`](evidencias/ct-m02_pdf_selecionado.png) — nome e tamanho antes do envio
+  - [`ct-m02_enviado_notificacao_permitida.png`](evidencias/ct-m02_enviado_notificacao_permitida.png) — sucesso com notificação permitida
+  - [`ct-m03_arquivo_6mb_bloqueado.jpg`](evidencias/ct-m03_arquivo_6mb_bloqueado.jpg) — arquivo de 6 MB bloqueado
+  - [`ct-m04_403_servidor.txt`](evidencias/ct-m04_403_servidor.txt) — respostas reais do Storage (200, 403, 403, 401)
+  - [`ct25_aluno_acesso_restrito.png`](evidencias/ct25_aluno_acesso_restrito.png) — conta de aluno sem acesso
 
 Trecho final de cada uma:
 

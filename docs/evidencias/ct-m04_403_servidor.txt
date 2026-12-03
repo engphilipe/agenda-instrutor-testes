@@ -1,0 +1,12 @@
+CT-M04 executado em 03/12/2026 19:11
+Usuarios ficticios: A = 1f0ca6db... | B = 00b69fba...
+1. A envia para a propria pasta (controle)
+   HTTP 200 {"Key": "instructor-documents/<A>/entregas/1_teste.pdf", "Id": "..."}
+2. A envia para a pasta de B
+   HTTP 400 {"statusCode": "403", "error": "Unauthorized", "message": "new row violates row-level security policy", "code": "AccessDenied"}
+3. Sem token envia para a pasta de B
+   HTTP 400 {"statusCode": "403", "error": "Unauthorized", "message": "new row violates row-level security policy", "code": "AccessDenied"}
+4. Token adulterado envia para a propria pasta
+   HTTP 400 {"statusCode": "403", "error": "Unauthorized", "message": "signature verification failed", "code": "AccessDenied"}
+5. B lista a propria pasta depois das tentativas
+   HTTP 200 | arquivos: 0
