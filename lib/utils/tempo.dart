@@ -33,8 +33,11 @@ DateTime paraInstante(DateTime dataLocal, int minutos) =>
 /// Dia de hoje em São Paulo.
 DateTime hojeLocal([DateTime? agora]) => soData(paraLocal(agora ?? DateTime.now()));
 
+/// Só a data (meia-noite), em UTC para não sofrer horário de verão: as datas
+/// do app representam dias de São Paulo, não instantes.
 DateTime soData(DateTime d) => DateTime.utc(d.year, d.month, d.day);
 
+/// Soma dias pelo calendário (e não por 24 h), mantendo a data à meia-noite.
 DateTime somarDias(DateTime dataLocal, int dias) =>
     DateTime.utc(dataLocal.year, dataLocal.month, dataLocal.day + dias);
 
@@ -47,6 +50,7 @@ String dataIso(DateTime dataLocal) =>
     '${dataLocal.month.toString().padLeft(2, '0')}-'
     '${dataLocal.day.toString().padLeft(2, '0')}';
 
+/// Lê uma data `AAAA-MM-DD` do banco como dia local (sem fuso).
 DateTime lerData(String iso) {
   final p = iso.split('-').map(int.parse).toList();
   return DateTime.utc(p[0], p[1], p[2]);

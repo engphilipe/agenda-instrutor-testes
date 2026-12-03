@@ -3,6 +3,8 @@ import '../repositories/aula_pendente_repository.dart';
 import '../utils/erros.dart';
 import 'aulas_service.dart';
 
+/// Resumo de uma rodada de envio das aulas lançadas sem internet, usado para
+/// avisar o usuário quantas subiram e quantas o servidor recusou.
 class ResultadoSincronizacao {
   const ResultadoSincronizacao({this.enviadas = 0, this.recusadas = 0, this.semConexao = false});
 

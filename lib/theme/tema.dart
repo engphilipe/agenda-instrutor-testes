@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+/// Paleta do app. Centralizada para que telas e componentes usem as mesmas cores
+/// de estado (sucesso, perigo) e o contraste fique consistente.
 abstract final class Cores {
   static const fundo = Color(0xFF101013);
   static const cartao = Color(0xFF1B1B1F);

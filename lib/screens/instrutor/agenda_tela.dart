@@ -566,6 +566,7 @@ class _AulasPendentes extends StatelessWidget {
   }
 }
 
+/// Etiqueta colorida com a situação da aula (agendada, concluída, falta…).
 class ChipStatus extends StatelessWidget {
   const ChipStatus(this.status, {super.key});
 

@@ -15,6 +15,9 @@ abstract class TokenStorage {
   Future<void> apagar();
 }
 
+/// Implementação usada no app, sobre o `flutter_secure_storage`. A sessão é
+/// gravada como um único JSON (token, refresh token, validade, id e e-mail) para
+/// que leitura e escrita sejam atômicas.
 class TokenStorageSeguro implements TokenStorage {
   TokenStorageSeguro([FlutterSecureStorage? armazenamento])
     : _armazenamento = armazenamento ?? const FlutterSecureStorage();

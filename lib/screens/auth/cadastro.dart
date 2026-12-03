@@ -5,6 +5,9 @@ import '../../utils/validadores.dart';
 import '../../state/sessao.dart';
 import '../../widgets/comuns.dart';
 
+/// Cadastro de instrutor. A conta é criada pela API (`/auth/v1/signup`) com o
+/// perfil `instructor`; como a confirmação de e-mail está desligada, a resposta
+/// já traz o token e o usuário entra direto.
 class CadastroTela extends StatefulWidget {
   const CadastroTela({super.key});
 

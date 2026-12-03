@@ -6,6 +6,7 @@ import '../config.dart';
 import '../models/documento.dart';
 import 'formatacao.dart';
 
+/// Tira máscara de telefone e afins: `(11) 98765-4321` → `11987654321`.
 String somenteDigitos(String texto) => texto.replaceAll(RegExp(r'\D'), '');
 
 /// Senha na tela de login: só precisa estar preenchida. As regras de força
@@ -14,6 +15,7 @@ String somenteDigitos(String texto) => texto.replaceAll(RegExp(r'\D'), '');
 String? validarSenhaLogin(String? valor) =>
     (valor == null || valor.trim().isEmpty) ? 'Informe a senha' : null;
 
+/// Nome de 2 a 120 caracteres.
 String? validarNome(String? valor) {
   final v = valor?.trim() ?? '';
   if (v.isEmpty) return 'Informe o nome';

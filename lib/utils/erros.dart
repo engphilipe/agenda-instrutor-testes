@@ -2,6 +2,9 @@
 /// com mensagem em português pronta para a tela.
 enum TipoErro { validacao, negocio, autenticacao, permissao, conexao, servico }
 
+/// Erro com mensagem já em português, pronta para a tela. [tipo] permite à tela
+/// reagir de forma diferente (ex.: [TipoErro.autenticacao] volta ao login) e
+/// [codigo] guarda o código original da API, útil nos testes e no log.
 class ErroApp implements Exception {
   const ErroApp(this.mensagem, {this.tipo = TipoErro.negocio, this.codigo});
 

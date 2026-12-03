@@ -7,6 +7,8 @@ import 'tempo.dart';
 
 enum EstadoHorario { fechado, livre, ocupado, passado }
 
+/// Regra semanal de disponibilidade: abre os horários de [horaInicio] até
+/// [horaFim] (exclusivo) em um dia da semana ([diaSemana]: 0 = domingo).
 class Regra {
   const Regra(this.diaSemana, this.horaInicio, this.horaFim);
 
@@ -33,6 +35,8 @@ class Regra {
   bool cobre(int hora) => hora >= horaInicio && hora < horaFim;
 }
 
+/// Exceção de um dia específico: `bloqueio` fecha horários que a regra abriria;
+/// `extra` abre horários fora da regra semanal.
 class Excecao {
   const Excecao(this.data, this.horaInicio, this.horaFim, this.tipo);
 
@@ -54,6 +58,8 @@ class Excecao {
       data == dia && hora >= horaInicio && hora < horaFim;
 }
 
+/// Período ocupado (uma aula) em instantes UTC; usado para saber se um horário
+/// da grade colide com uma aula já marcada.
 class Intervalo {
   const Intervalo(this.inicio, this.fim);
 
@@ -64,6 +70,8 @@ class Intervalo {
       inicio.isBefore(outroFim) && outroInicio.isBefore(fim);
 }
 
+/// Um horário de aula da grade do dia, já com o estado calculado
+/// (fechado, livre, ocupado ou passado).
 class Horario {
   const Horario(this.data, this.hora, this.inicio, this.aberto, this.estado);
 

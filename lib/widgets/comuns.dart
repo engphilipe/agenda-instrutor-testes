@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../utils/erros.dart';
 
+/// Texto para mostrar ao usuário a partir de qualquer erro. [ErroApp] já vem
+/// com a mensagem; qualquer outro erro é inesperado, vai para o log e vira uma
+/// mensagem genérica (o detalhe técnico não aparece na tela).
 String mensagemDe(Object erro) {
   if (erro is ErroApp) return erro.mensagem;
   // Erro fora do previsto: registra no console para depuração.
@@ -9,6 +12,7 @@ String mensagemDe(Object erro) {
   return 'Algo deu errado. Tente novamente.';
 }
 
+/// Aviso rápido no rodapé (SnackBar). Esconde o anterior para não empilhar.
 void mostrarMensagem(BuildContext context, String texto, {bool erro = false}) {
   final cores = Theme.of(context).colorScheme;
   ScaffoldMessenger.of(context)
@@ -20,6 +24,7 @@ void mostrarMensagem(BuildContext context, String texto, {bool erro = false}) {
     ));
 }
 
+/// Atalho: mostra o erro com a mensagem de [mensagemDe] e a cor de erro.
 void mostrarErro(BuildContext context, Object erro) =>
     mostrarMensagem(context, mensagemDe(erro), erro: true);
 
@@ -56,6 +61,7 @@ class AvisoOffline extends StatelessWidget {
   }
 }
 
+/// Indicador de carregamento centralizado.
 class Carregando extends StatelessWidget {
   const Carregando({super.key});
 
@@ -100,6 +106,7 @@ class FalhaAoCarregar extends StatelessWidget {
   }
 }
 
+/// Estado vazio ou de bloqueio: ícone e texto centralizados.
 class Vazio extends StatelessWidget {
   const Vazio({super.key, required this.icone, required this.texto});
 
@@ -138,9 +145,13 @@ class Carregador<T> extends StatefulWidget {
   State<Carregador<T>> createState() => CarregadorState<T>();
 }
 
+/// Estado do [Carregador]. Público para que a tela possa chamar [recarregar]
+/// por uma `GlobalKey` (ex.: atualizar a lista depois de um envio).
 class CarregadorState<T> extends State<Carregador<T>> {
   late Future<T> _futuro = widget.carregar();
 
+  /// Busca os dados de novo e mostra o carregando enquanto isso. Erros não são
+  /// relançados: o próprio [FutureBuilder] exibe a falha com "tentar de novo".
   Future<void> recarregar() async {
     final futuro = widget.carregar();
     // Bloco com chaves: a arrow `() => _futuro = futuro` devolveria o Future,
@@ -202,6 +213,7 @@ class BotaoAcao extends StatelessWidget {
       );
 }
 
+/// Título de seção em caixa alta, separando grupos de uma lista.
 class Secao extends StatelessWidget {
   const Secao(this.titulo, {super.key});
 
@@ -220,6 +232,8 @@ class Secao extends StatelessWidget {
       );
 }
 
+/// Diálogo de confirmação para ações irreversíveis (excluir, sair). Devolve
+/// `true` só se o usuário tocar no botão de confirmar.
 Future<bool> confirmar(
   BuildContext context, {
   required String titulo,
