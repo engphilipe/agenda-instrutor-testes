@@ -171,6 +171,4 @@ de documentação (`///`); a documentação HTML pode ser gerada com `dart doc`.
 
 ## Autores
 
-<!-- TODO: preencher com os nomes completos dos integrantes do grupo antes da entrega -->
 - Philipe Augusto
-- *(demais integrantes do grupo)*
