@@ -201,11 +201,11 @@ Legenda: **Obtido** = resultado da última execução (03/12/2026, evidências n
 
 | ID | Encontrada por | Defeito | Correção | Commit |
 | -- | -------------- | ------- | -------- | ------ |
-| D1 | CT26 (integração) | Depois de um upload **aceito pela API (200)**, a tela mostrava "Algo deu errado. Tente novamente." em modo debug. `Carregador.recarregar()` chamava `setState(() => _futuro = futuro)`: a *arrow* devolve o `Future`, e o Flutter recusa callbacks de `setState` que retornam `Future`. Os unitários não pegavam porque testam o serviço, não a tela. | `setState(() { _futuro = futuro; })` em `lib/widgets/comuns.dart` | `e3cf1e8` |
-| D2 | CT10 (unitário) | 1.048.575 bytes apareciam como "1024,0 KB" (o arredondamento passava do limite da unidade). | `formatarTamanho` arredonda o KB antes de escolher a unidade → "1,0 MB" | `f9ff173` |
-| D3 | CT12 (unitário) | Tamanho negativo era formatado ("-1 B") em vez de rejeitado. | `ArgumentError` para valor negativo | `f9ff173` |
-| D4 | CT15/CT16 (unitário) | A tela de login mostrava "Senha obrigatório" (concordância errada; a função genérica `obrigatorio()` sempre usava o masculino). | `validarSenhaLogin` com "Informe a senha", no mesmo padrão de "Informe o e-mail"; a função genérica, sem outro uso, foi removida. O teste continua exigindo a mesma regra (senha preenchida); só o texto esperado acompanhou a mensagem corrigida. | `f9ff173` |
-| D5 | `flutter analyze` | Ao remover um diagnóstico temporário do teste de integração, o `fail()` do tempo esgotado foi apagado junto: a espera passava a terminar em silêncio. | `fail()` restaurado; teste de integração executado de novo (4/4) | `f4cc826` |
+| D1 | CT26 (integração) | Depois de um upload **aceito pela API (200)**, a tela mostrava "Algo deu errado. Tente novamente." em modo debug. `Carregador.recarregar()` chamava `setState(() => _futuro = futuro)`: a *arrow* devolve o `Future`, e o Flutter recusa callbacks de `setState` que retornam `Future`. Os unitários não pegavam porque testam o serviço, não a tela. | `setState(() { _futuro = futuro; })` em `lib/widgets/comuns.dart` | `3d4ff12` |
+| D2 | CT10 (unitário) | 1.048.575 bytes apareciam como "1024,0 KB" (o arredondamento passava do limite da unidade). | `formatarTamanho` arredonda o KB antes de escolher a unidade → "1,0 MB" | `713f486` |
+| D3 | CT12 (unitário) | Tamanho negativo era formatado ("-1 B") em vez de rejeitado. | `ArgumentError` para valor negativo | `713f486` |
+| D4 | CT15/CT16 (unitário) | A tela de login mostrava "Senha obrigatório" (concordância errada; a função genérica `obrigatorio()` sempre usava o masculino). | `validarSenhaLogin` com "Informe a senha", no mesmo padrão de "Informe o e-mail"; a função genérica, sem outro uso, foi removida. O teste continua exigindo a mesma regra (senha preenchida); só o texto esperado acompanhou a mensagem corrigida. | `713f486` |
+| D5 | `flutter analyze` | Ao remover um diagnóstico temporário do teste de integração, o `fail()` do tempo esgotado foi apagado junto: a espera passava a terminar em silêncio. | `fail()` restaurado; teste de integração executado de novo (4/4) | `c62956b` |
 
 Para investigar D1, o teste de integração ganhou um diagnóstico: quando o tempo de espera acaba, a falha informa a
 mensagem que estava na tela, se havia aviso (SnackBar) e se o envio ainda estava em andamento.
