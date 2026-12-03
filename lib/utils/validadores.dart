@@ -8,8 +8,11 @@ import 'formatacao.dart';
 
 String somenteDigitos(String texto) => texto.replaceAll(RegExp(r'\D'), '');
 
-String? obrigatorio(String? valor, [String campo = 'Campo']) =>
-    (valor == null || valor.trim().isEmpty) ? '$campo obrigatório' : null;
+/// Senha na tela de login: só precisa estar preenchida. As regras de força
+/// (8+ caracteres, letras e números) valem no cadastro ([validarSenha]); no
+/// login quem decide se a senha confere é a API.
+String? validarSenhaLogin(String? valor) =>
+    (valor == null || valor.trim().isEmpty) ? 'Informe a senha' : null;
 
 String? validarNome(String? valor) {
   final v = valor?.trim() ?? '';
@@ -21,6 +24,8 @@ String? validarNome(String? valor) {
 
 final _email = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$');
 
+/// E-mail com usuário, `@`, domínio e terminação de 2+ letras. Espaços nas
+/// pontas são ignorados (o login também envia o e-mail com `trim()`).
 String? validarEmail(String? valor) {
   final v = valor?.trim() ?? '';
   if (v.isEmpty) return 'Informe o e-mail';
@@ -28,6 +33,7 @@ String? validarEmail(String? valor) {
   return null;
 }
 
+/// Senha do cadastro: 8+ caracteres, com letras e números.
 String? validarSenha(String? valor) {
   final v = valor ?? '';
   if (v.isEmpty) return 'Informe a senha';
@@ -71,7 +77,12 @@ String? validarAno(String? valor) {
   return null;
 }
 
-/// Documento a enviar: obrigatório, PDF/PNG/JPG e até 5 MB.
+/// Documento a enviar (requisito 08): obrigatório, PDF/PNG/JPG, não vazio e
+/// até [Config.tamanhoMaximoDocumento] (5 MB, inclusive — o mesmo limite do
+/// bucket no servidor). Devolve a mensagem para a tela ou `null` se válido.
+///
+/// O tamanho é conferido antes dos bytes porque arquivos acima do limite nem
+/// chegam a ser lidos ([ArquivoSelecionado.bytes] fica nulo).
 String? validarArquivo(ArquivoSelecionado? arquivo) {
   if (arquivo == null) return 'Selecione um documento antes de enviar.';
   if (arquivo.tipoMime == null) return 'Formato não aceito. Envie PDF, PNG ou JPG.';

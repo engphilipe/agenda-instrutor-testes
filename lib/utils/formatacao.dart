@@ -39,11 +39,16 @@ String formatarTelefone(String? digitos) {
 
 const nomesCategoria = {'A': 'Moto (A)', 'B': 'Carro (B)'};
 
-/// `532 B`, `48,3 KB`, `2,4 MB`
+/// Tamanho para exibição (requisito 07): `532 B`, `48,3 KB`, `2,4 MB`.
+///
+/// O KB é arredondado antes de escolher a unidade: 1.048.575 bytes daria
+/// "1024,0 KB", então vira "1,0 MB". Tamanho negativo não existe e é rejeitado.
 String formatarTamanho(int bytes) {
+  if (bytes < 0) throw ArgumentError.value(bytes, 'bytes', 'não pode ser negativo');
   if (bytes < 1024) return '$bytes B';
   final kb = bytes / 1024;
-  if (kb < 1024) return '${kb.toStringAsFixed(1).replaceAll('.', ',')} KB';
+  final kbArredondado = kb.toStringAsFixed(1);
+  if (double.parse(kbArredondado) < 1024) return '${kbArredondado.replaceAll('.', ',')} KB';
   final mb = kb / 1024;
   final texto = mb == mb.roundToDouble() ? mb.toStringAsFixed(0) : mb.toStringAsFixed(1);
   return '${texto.replaceAll('.', ',')} MB';

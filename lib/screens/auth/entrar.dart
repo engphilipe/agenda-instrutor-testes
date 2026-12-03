@@ -116,7 +116,7 @@ class _EntrarTelaState extends State<EntrarTela> {
                       obscureText: !_verSenha,
                       autofillHints: const [AutofillHints.password],
                       onFieldSubmitted: (_) => _entrar(),
-                      validator: (v) => obrigatorio(v, 'Senha'),
+                      validator: validarSenhaLogin,
                     ),
                     const SizedBox(height: 24),
                     BotaoAcao(key: Chaves.botaoEntrar, texto: 'Entrar', ocupado: _ocupado, aoPressionar: _entrar),
