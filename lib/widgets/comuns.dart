@@ -143,7 +143,11 @@ class CarregadorState<T> extends State<Carregador<T>> {
 
   Future<void> recarregar() async {
     final futuro = widget.carregar();
-    setState(() => _futuro = futuro);
+    // Bloco com chaves: a arrow `() => _futuro = futuro` devolveria o Future,
+    // e o setState recusa callbacks que retornam Future (erro em modo debug).
+    setState(() {
+      _futuro = futuro;
+    });
     try {
       await futuro;
     } catch (_) {

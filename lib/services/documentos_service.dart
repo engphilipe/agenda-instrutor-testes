@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 
 import '../config.dart';
@@ -163,6 +164,8 @@ class DocumentosService {
     if (status == 401 && token != null && podeRenovar && renovar != null && await renovar()) {
       return _postMultipart(caminho, arquivo, aoEnviar, podeRenovar: false);
     }
+    // Detalhe técnico só no log (status e corpo; nunca o token).
+    debugPrint('Upload recusado: HTTP ${resposta.statusCode} (efetivo $status) $corpo');
     throw erroDoUpload(status, corpo);
   }
 
