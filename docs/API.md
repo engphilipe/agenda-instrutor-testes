@@ -28,7 +28,7 @@ token ou chave privada (`service_role`) está neste repositório.
 
 ## Autenticação (`/auth/v1`)
 
-### Login — `POST /auth/v1/token?grant_type=password`
+### Login - `POST /auth/v1/token?grant_type=password`
 
 Requisitos 01 e 02. Não exige token.
 
@@ -54,7 +54,7 @@ Resposta `200`:
 
 O `access_token` é um JWT (`header.payload.signature`); o `sub` do payload é o id do usuário, usado como nome da
 pasta no Storage. O app guarda `access_token`, `refresh_token`, a validade, o id e o e-mail **no armazenamento
-seguro** (`flutter_secure_storage`: Keystore no Android, Keychain no iOS, WebCrypto no navegador) — requisito 03.
+seguro** (`flutter_secure_storage`: Keystore no Android, Keychain no iOS, WebCrypto no navegador) - requisito 03.
 
 Erro `400` com credenciais erradas:
 
@@ -62,12 +62,12 @@ Erro `400` com credenciais erradas:
 { "code": 400, "error_code": "invalid_credentials", "msg": "Invalid login credentials" }
 ```
 
-### Renovar o token — `POST /auth/v1/token?grant_type=refresh_token`
+### Renovar o token - `POST /auth/v1/token?grant_type=refresh_token`
 
 Corpo `{ "refresh_token": "<token de renovação>" }`. Mesma resposta do login. O app chama sozinho quando a API
 responde 401 ou quando o token salvo já venceu, e repete a requisição original uma vez.
 
-### Cadastro — `POST /auth/v1/signup`
+### Cadastro - `POST /auth/v1/signup`
 
 ```json
 {
@@ -81,12 +81,12 @@ O banco cria o perfil a partir de `data` (`role`: `instructor` ou `student`). A 
 então a resposta já traz o `access_token`. É o endpoint que o teste de integração usa para criar os usuários
 fictícios de cada execução.
 
-### Logout — `POST /auth/v1/logout`
+### Logout - `POST /auth/v1/logout`
 
 Com `Authorization: Bearer`. Resposta `204`. Requisito 13: o app apaga o token do armazenamento seguro e a cópia local
 dos dados mesmo sem internet. Um token já emitido continua válido no servidor até expirar (1 hora).
 
-## Perfil e autorização — `GET /rest/v1/profiles`
+## Perfil e autorização - `GET /rest/v1/profiles`
 
 ```http
 GET /rest/v1/profiles?select=id,role,nome,telefone,cidade_id&id=eq.<id do usuário>
@@ -106,13 +106,13 @@ Regras do bucket (definidas no servidor): **privado**, até **5 MB** (5.242.880 
 lê, grava e apaga dentro da pasta com o próprio id: `<id do usuário>/...`. As políticas estão em
 [`docs/storage_documentos.sql`](storage_documentos.sql).
 
-### Enviar — `POST /storage/v1/object/instructor-documents/<id>/entregas/<arquivo>`
+### Enviar - `POST /storage/v1/object/instructor-documents/<id>/entregas/<arquivo>`
 
 Requisito 09. `multipart/form-data`, com `Authorization: Bearer`.
 
 | Parte          | Conteúdo                                                                     |
 | -------------- | ---------------------------------------------------------------------------- |
-| `arquivo`      | bytes do arquivo, com `filename` e o tipo MIME (`application/pdf`, …)        |
+| `arquivo`      | bytes do arquivo, com `filename` e o tipo MIME (`application/pdf`, ...)        |
 | `cacheControl` | `3600`                                                                       |
 
 O nome no servidor é `<milissegundos>_<nome sem acentos>` (ex.: `1764772800000_comprovante.pdf`), para não
@@ -122,17 +122,17 @@ sobrescrever um envio anterior. Resposta `200`:
 { "Key": "instructor-documents/<id>/entregas/1764772800000_comprovante.pdf", "Id": "2a4fc939-...", "version": "..." }
 ```
 
-### Listar — `POST /storage/v1/object/list/instructor-documents`
+### Listar - `POST /storage/v1/object/list/instructor-documents`
 
 Corpo `{ "prefix": "<id>/entregas/", "limit": 100, "sortBy": { "column": "created_at", "order": "desc" } }`.
 Resposta `200`: lista de objetos com `name`, `created_at` e `metadata.size` / `metadata.mimetype`.
 
-### Abrir — `POST /storage/v1/object/sign/instructor-documents/<caminho>`
+### Abrir - `POST /storage/v1/object/sign/instructor-documents/<caminho>`
 
 Corpo `{ "expiresIn": 300 }`. Resposta `200` `{ "signedURL": "/object/sign/..." }`: link temporário de 5 minutos,
 porque o bucket é privado.
 
-### Excluir — `DELETE /storage/v1/object/instructor-documents`
+### Excluir - `DELETE /storage/v1/object/instructor-documents`
 
 Corpo `{ "prefixes": ["<id>/entregas/<arquivo>"] }`. Resposta `200` com os objetos removidos; lista vazia significa
 que nada foi apagado (arquivo de outro usuário ou já removido) e o app mostra "Registro não encontrado".
@@ -155,12 +155,12 @@ Todos exigem `Authorization: Bearer` e respondem só o que o RLS permite.
 ## Códigos de status e tratamento no app
 
 O tratamento fica em `lib/utils/erros.dart` (`statusEfetivo`, `erroDaResposta`, `erroDoUpload`), com testes em
-`test/regras_negocio_test.dart` (CT17–CT22).
+`test/regras_negocio_test.dart` (CT17-CT22).
 
 | Status        | Significado                                    | O que o app faz                                                                                 |
 | ------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | **200**/201/204 | sucesso                                      | segue o fluxo; no upload mostra "enviado com sucesso" e a notificação local                     |
-| 400 (Auth)    | `invalid_credentials`, `weak_password`…        | mensagem específica ("E-mail ou senha incorretos.")                                              |
+| 400 (Auth)    | `invalid_credentials`, `weak_password`...        | mensagem específica ("E-mail ou senha incorretos.")                                              |
 | 400 (Storage) | o Storage põe o código real no corpo (`statusCode`) | lê o corpo: token inválido/vencido conta como **401**, falta de permissão como **403**        |
 | **401**       | token ausente, inválido ou vencido             | renova com o refresh token e repete uma vez; se não der, "Sua sessão expirou. Entre novamente." e volta ao login |
 | **403**       | autenticado, mas sem permissão (RLS)           | "Sem permissão para enviar este documento (acesso negado pelo servidor)."                       |
@@ -170,7 +170,7 @@ O tratamento fica em `lib/utils/erros.dart` (`statusEfetivo`, `erroDaResposta`, 
 | 415           | tipo não aceito                                | "Tipo de arquivo não aceito. Envie PDF, PNG ou JPG."                                            |
 | 429           | muitas tentativas                              | "Muitas tentativas seguidas. Aguarde um minuto e tente de novo."                                |
 | 5xx           | falha do servidor                              | "O serviço está indisponível no momento. Tente mais tarde."; status e corpo vão só para o log   |
-| sem resposta  | sem internet / timeout                         | "Sem conexão com o servidor…" / "O servidor demorou para responder…"                            |
+| sem resposta  | sem internet / timeout                         | "Sem conexão com o servidor..." / "O servidor demorou para responder..."                            |
 
 Exemplo real de 403 do Storage (envio para a pasta de outro usuário):
 
@@ -178,11 +178,11 @@ Exemplo real de 403 do Storage (envio para a pasta de outro usuário):
 { "statusCode": "403", "error": "Unauthorized", "message": "new row violates row-level security policy" }
 ```
 
-## Autenticação × autorização — o que fica onde
+## Autenticação × autorização - o que fica onde
 
 - **Autenticação** (quem é você): login devolve o token; toda requisição protegida leva `Authorization: Bearer`.
 - **Autorização** (o que você pode fazer): o servidor valida o token em cada requisição e aplica o RLS. No Storage, a
-  política compara a primeira pasta do caminho com o `sub` do token — por isso enviar para a pasta de outro usuário
+  política compara a primeira pasta do caminho com o `sub` do token - por isso enviar para a pasta de outro usuário
   devolve 403 mesmo com um token válido.
 - Esconder telas no app (conta de aluno) é só organização da interface.
 - **Limitação conhecida:** as políticas do bucket conferem a pasta, não o perfil. Uma conta de aluno que chamasse a
@@ -196,4 +196,4 @@ Exemplo real de 403 do Storage (envio para a pasta de outro usuário):
 3. Faça login (`POST /auth/v1/token?grant_type=password`) e use o `access_token` no cabeçalho `Authorization`.
 
 O código do servidor (migrações SQL, políticas e funções) fica no repositório do sistema Agenda Instrutor; o trecho
-que este app usa — bucket e políticas de documentos — está copiado em [`docs/storage_documentos.sql`](storage_documentos.sql).
+que este app usa - bucket e políticas de documentos - está copiado em [`docs/storage_documentos.sql`](storage_documentos.sql).

@@ -56,7 +56,7 @@ class AulasService {
         if (motivo != null && motivo.trim().isNotEmpty) 'p_motivo': motivo.trim(),
       });
 
-  /// POST /rpc/lancar_aula — instrutor lança uma aula na própria agenda.
+  /// POST /rpc/lancar_aula: instrutor lança uma aula na própria agenda.
   /// Sem internet, a aula fica guardada no SQLite e é enviada depois
   /// (ver SincronizacaoService).
   Future<Lancamento> lancar({

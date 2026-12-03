@@ -80,7 +80,7 @@ String? validarAno(String? valor) {
 }
 
 /// Documento a enviar (requisito 08): obrigatório, PDF/PNG/JPG, não vazio e
-/// até [Config.tamanhoMaximoDocumento] (5 MB, inclusive — o mesmo limite do
+/// até [Config.tamanhoMaximoDocumento] (5 MB, inclusive; o mesmo limite do
 /// bucket no servidor). Devolve a mensagem para a tela ou `null` se válido.
 ///
 /// O tamanho é conferido antes dos bytes porque arquivos acima do limite nem

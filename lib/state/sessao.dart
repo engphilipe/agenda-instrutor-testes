@@ -14,7 +14,7 @@ enum EstadoSessao { carregando, deslogado, logado }
 ///
 /// O token de acesso recebido no login fica no armazenamento seguro
 /// ([TokenStorage]) e é enviado pelo [ApiService] no cabeçalho
-/// `Authorization: Bearer`. O usuário continua logado ao fechar e abrir o app —
+/// `Authorization: Bearer`. O usuário continua logado ao fechar e abrir o app,
 /// inclusive sem internet, usando o perfil salvo no SQLite. No logout o token é
 /// apagado do aparelho e as telas protegidas deixam de ser acessíveis.
 class Sessao extends ChangeNotifier {

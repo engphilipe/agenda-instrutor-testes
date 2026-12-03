@@ -1,4 +1,4 @@
-# Agenda Instrutor — Documentos (Flutter)
+# Agenda Instrutor - Documentos (Flutter)
 
 Aplicativo **Flutter/Dart** (Android e Web) do sistema **Agenda Instrutor**, para **instrutores de direção
 autônomos**. Trabalho final de *Desenvolvimento de Aplicações Móveis e Distribuídas*: API REST real, autenticação
@@ -6,13 +6,13 @@ por token, upload de arquivos, notificação local, **testes automatizados** e *
 
 ## Tema e objetivo
 
-**Tema:** gestão do instrutor de direção — agenda de aulas e entrega de documentos.
+**Tema:** gestão do instrutor de direção - agenda de aulas e entrega de documentos.
 
 **Objetivo:** o instrutor entra com e-mail e senha, organiza a agenda (aulas de 50 minutos, horários abertos,
 veículos) e **envia os documentos que comprovam que pode dar aulas** para a plataforma, que os guarda em um
 armazenamento privado.
 
-**O que o arquivo enviado representa:** um **documento do instrutor** — por exemplo a CNH com a observação EAR, a
+**O que o arquivo enviado representa:** um **documento do instrutor** - por exemplo a CNH com a observação EAR, a
 credencial de instrutor emitida pelo Detran, o certificado do curso de instrutor ou o documento do veículo usado nas
 aulas. São aceitos **PDF, PNG ou JPG de até 5 MB**. Só o próprio instrutor (e os administradores da plataforma)
 consegue ver os arquivos.
@@ -36,7 +36,7 @@ a documentação.
 Controle de acesso: sem login só existe a tela de entrar; uma conta de **aluno** autentica, mas vê "Acesso restrito a
 instrutores"; só a conta de **instrutor** acessa as telas acima. O servidor aplica as mesmas regras (RLS).
 
-### Requisitos 01–13 × onde estão no código
+### Requisitos 01-13 × onde estão no código
 
 | Nº | Requisito | Como foi feito | Onde |
 | -- | --------- | -------------- | ---- |
@@ -111,7 +111,7 @@ do servidor usados pelo app: [docs/storage_documentos.sql](docs/storage_document
 
 **Android:** o app pede permissão de notificação (Android 13+) no primeiro envio; o manifesto declara `INTERNET` e
 `POST_NOTIFICATIONS`. **Web:** o navegador pede a permissão no primeiro envio; no iPhone (Safari) só há notificação
-com o site instalado na tela de início — fora disso o app avisa dentro da tela.
+com o site instalado na tela de início - fora disso o app avisa dentro da tela.
 
 ## Testes
 
@@ -120,7 +120,7 @@ com o site instalado na tela de início — fora disso o app avisa dentro da tel
 | Unitários | `flutter test` | 65 |
 | Integração (Android) | `flutter test integration_test/app_test.dart` | 4 |
 | Integração (Chrome) | `chromedriver --port=4444` e depois `flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_test.dart -d chrome` | 4 |
-| Análise estática | `flutter analyze` | — |
+| Análise estática | `flutter analyze` | - |
 
 O teste de integração usa a API real: ele cria dois usuários fictícios (instrutor e aluno) a cada execução e troca só
 o seletor de arquivos nativo por um que devolve um PDF gerado em memória. Estratégia, ambiente, tabela com todos os
@@ -146,7 +146,7 @@ lib/
 │   ├── seletor_arquivo.dart      escolha do arquivo (file_picker), substituível nos testes
 │   ├── documentos_service.dart   upload multipart com progresso (Dio), listar, abrir e excluir
 │   ├── notificacao_service.dart  notificações locais
-│   └── …                         agenda, aulas, veículos, perfil, sincronização offline
+│   └── ...                         agenda, aulas, veículos, perfil, sincronização offline
 ├── state/sessao.dart             sessão: login, restauração e logout
 ├── database/, repositories/      SQLite (cópia das consultas e aulas lançadas sem internet)
 ├── screens/                      auth (login, cadastro), instrutor (agenda, horários, veículos, documentos), perfil

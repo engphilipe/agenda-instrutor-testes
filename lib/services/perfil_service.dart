@@ -9,7 +9,7 @@ class PerfilService {
 
   static const _colunas = 'id,role,nome,telefone,cidade_id';
 
-  /// GET /profiles — sem internet, usa a última cópia salva no aparelho.
+  /// GET /profiles: sem internet, usa a última cópia salva no aparelho.
   Future<Perfil> meuPerfil(String id) async {
     final consulta = await _api.getComCache('/rest/v1/profiles', query: {
       'select': _colunas,
@@ -18,7 +18,7 @@ class PerfilService {
     return ApiService.converter(() => ApiService.lista(consulta.dados, Perfil.fromJson).single);
   }
 
-  /// PATCH /profiles — altera nome e telefone.
+  /// PATCH /profiles: altera nome e telefone.
   Future<Perfil> atualizar(Perfil perfil) async {
     final json = await _api.patch(
       '/rest/v1/profiles',

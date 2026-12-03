@@ -23,8 +23,8 @@ import 'widgets/comuns.dart';
 
 /// Monta o app com todas as dependências (injeção via `provider`).
 ///
-/// Separado do `main()` para o teste de integração abrir o app real — mesma
-/// API, mesmo armazenamento de token, mesmas telas — trocando só o que não pode
+/// Separado do `main()` para o teste de integração abrir o app real (mesma
+/// API, mesmo armazenamento de token, mesmas telas), trocando só o que não pode
 /// ser automatizado: o seletor de arquivos nativo ([seletorArquivo]).
 Widget criarApp({SeletorArquivo seletorArquivo = const SeletorArquivoNativo()}) {
   // Notificações locais: inicializa uma vez (a permissão é pedida no envio).

@@ -2,7 +2,7 @@
 // usuário faria, contra a API real (Supabase), sem simular login nem upload.
 //
 // Dados controlados: antes dos testes, o próprio teste cria pela API dois
-// usuários fictícios — um instrutor e um aluno — com e-mail e senha gerados na
+// usuários fictícios (um instrutor e um aluno), com e-mail e senha gerados na
 // hora. Nenhuma credencial fica gravada no repositório.
 //
 // O seletor de arquivos nativo é uma janela do sistema que o teste não controla;
@@ -85,7 +85,7 @@ void main() {
     expect(find.byKey(Chaves.abaDocumentos), findsNothing);
   });
 
-  testWidgets('CT26: fluxo completo — enviar sem arquivo, selecionar, enviar, sucesso e logout', (tester) async {
+  testWidgets('CT26: fluxo completo (enviar sem arquivo, selecionar, enviar, sucesso e logout)', (tester) async {
     // Preparação: logado como instrutor, na aba Documentos.
     await _abrirApp(tester);
     await _entrar(tester, instrutor.email, instrutor.senha);

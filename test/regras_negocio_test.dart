@@ -21,7 +21,7 @@ ArquivoSelecionado _arquivo(String nome, int tamanho) =>
     ArquivoSelecionado(nome: nome, tamanho: tamanho, bytes: Uint8List(tamanho));
 
 void main() {
-  group('Regra 1 — validação do arquivo (req. 08: PDF/PNG/JPG até 5 MB)', () {
+  group('Regra 1: validação do arquivo (req. 08: PDF/PNG/JPG até 5 MB)', () {
     test('CT01 válido: PDF de 1 MB é aceito', () {
       // Preparação
       final arquivo = _arquivo('contrato.pdf', 1 * _mb);
@@ -88,7 +88,7 @@ void main() {
     });
   });
 
-  group('Regra 2 — tamanho do arquivo para exibição (req. 07: B, KB, MB)', () {
+  group('Regra 2: tamanho do arquivo para exibição (req. 07: B, KB, MB)', () {
     test('CT08 válido: bytes, KB e MB com vírgula decimal', () {
       // Preparação
       const entradas = [532, 1536, 2516582];
@@ -133,7 +133,7 @@ void main() {
     });
   });
 
-  group('Regra 3 — campos do login (req. 01: e-mail válido e senha obrigatória)', () {
+  group('Regra 3: campos do login (req. 01: e-mail válido e senha obrigatória)', () {
     test('CT13 válido: e-mail bem formado e senha preenchida', () {
       // Preparação
       const email = 'instrutor@exemplo.com';
@@ -180,7 +180,7 @@ void main() {
     });
   });
 
-  group('Regra 4 — códigos HTTP da API em mensagens (req. 11: 200, 401, 403 e outros)', () {
+  group('Regra 4: códigos HTTP da API em mensagens (req. 11: 200, 401, 403 e outros)', () {
     test('CT17 válido: 200 é sucesso e não vira erro', () {
       // Preparação
       const corpo = {'Key': 'instructor-documents/u1/entregas/1_a.pdf', 'Id': 'x'};

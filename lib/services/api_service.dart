@@ -42,7 +42,7 @@ class ApiService {
   /// Renova o token expirado; devolve `false` se não conseguir (sessão perdida).
   Future<bool> Function()? renovarToken;
 
-  /// GET — consultar dados.
+  /// GET: consultar dados.
   Future<dynamic> get(String caminho, {Map<String, Object>? query}) => _enviar('GET', caminho, query: query);
 
   /// GET que guarda a resposta no SQLite. Sem internet, devolve a última
@@ -68,7 +68,7 @@ class ApiService {
     }
   }
 
-  /// POST — criar dados (ou chamar funções do banco).
+  /// POST: criar dados (ou chamar funções do banco).
   Future<dynamic> post(
     String caminho, {
     Object? corpo,
@@ -77,15 +77,15 @@ class ApiService {
     bool autenticado = true,
   }) => _enviar('POST', caminho, corpo: corpo, query: query, cabecalhos: cabecalhos, autenticado: autenticado);
 
-  /// PUT — gravar o registro inteiro (cria ou substitui).
+  /// PUT: gravar o registro inteiro (cria ou substitui).
   Future<dynamic> put(String caminho, {required Object corpo, Map<String, Object>? query}) =>
       _enviar('PUT', caminho, corpo: corpo, query: query, cabecalhos: const {'Prefer': 'return=representation'});
 
-  /// PATCH — alterar só alguns campos.
+  /// PATCH: alterar só alguns campos.
   Future<dynamic> patch(String caminho, {required Object corpo, Map<String, Object>? query}) =>
       _enviar('PATCH', caminho, corpo: corpo, query: query, cabecalhos: const {'Prefer': 'return=representation'});
 
-  /// DELETE — remover dados.
+  /// DELETE: remover dados.
   Future<dynamic> delete(String caminho, {Map<String, Object>? query, Object? corpo}) =>
       _enviar('DELETE', caminho, query: query, corpo: corpo);
 

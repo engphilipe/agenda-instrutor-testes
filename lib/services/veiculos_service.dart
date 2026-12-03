@@ -11,7 +11,7 @@ class VeiculosService {
 
   static const _colunas = 'id,modelo,categoria,ano,detalhes,fotos,criado_em';
 
-  /// GET — lista os veículos (com cópia no aparelho para ver sem internet).
+  /// GET: lista os veículos (com cópia no aparelho para ver sem internet).
   Future<Consulta<List<Veiculo>>> listar(String instrutorId) async {
     final consulta = await _api.getComCache('/rest/v1/instructor_vehicles', query: {
       'select': _colunas,
@@ -21,7 +21,7 @@ class VeiculosService {
     return consulta.map((json) => ApiService.lista(json, Veiculo.fromJson));
   }
 
-  /// POST — cadastra um veículo e devolve o registro criado (201 Created).
+  /// POST: cadastra um veículo e devolve o registro criado (201 Created).
   Future<Veiculo> criar(String instrutorId, Veiculo veiculo) async {
     final json = await _api.post(
       '/rest/v1/instructor_vehicles',
@@ -32,7 +32,7 @@ class VeiculosService {
     return ApiService.converter(() => ApiService.lista(json, Veiculo.fromJson).single);
   }
 
-  /// PUT — grava o veículo inteiro no lugar do anterior.
+  /// PUT: grava o veículo inteiro no lugar do anterior.
   Future<Veiculo> atualizar(String instrutorId, Veiculo veiculo) async {
     final json = await _api.put(
       '/rest/v1/instructor_vehicles',
@@ -44,7 +44,7 @@ class VeiculosService {
     return lista.single;
   }
 
-  /// DELETE — remove um veículo.
+  /// DELETE: remove um veículo.
   Future<void> excluir(String veiculoId) =>
       _api.delete('/rest/v1/instructor_vehicles', query: {'id': 'eq.$veiculoId'});
 }

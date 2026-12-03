@@ -15,7 +15,7 @@ const _offset = Duration(hours: -3);
 const duracaoAula = Duration(minutes: 50);
 
 /// Grade do dia (mesma regra de `public.inicio_na_grade` no banco):
-/// 04:00, 04:50, 05:40, … 22:20 — 23 horários.
+/// 04:00, 04:50, 05:40, … 22:20 (23 horários).
 final horariosDaGrade = [for (var m = 240; m <= 1340; m += 50) m];
 
 /// Aluno só cancela até 2 h antes do início.
