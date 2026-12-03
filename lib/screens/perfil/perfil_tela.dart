@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../chaves.dart';
 import '../../models/modelos.dart';
 import '../../services/perfil_service.dart';
 import '../../state/sessao.dart';
@@ -103,6 +104,7 @@ class _PerfilTelaState extends State<PerfilTela> {
             const SizedBox(height: 24),
             Card(
               child: ListTile(
+                key: Chaves.botaoSair,
                 leading: Icon(Icons.logout, color: Theme.of(context).colorScheme.error),
                 title: const Text('Sair'),
                 onTap: _sair,

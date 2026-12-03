@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../chaves.dart';
 import '../../utils/validadores.dart';
 import '../../state/sessao.dart';
 import '../../theme/tema.dart';
 import '../../widgets/comuns.dart';
 import 'cadastro.dart';
 
+/// Login (requisito 01): e-mail e senha enviados à API, que devolve o token.
+/// Também oferece o cadastro e as contas de convidado para demonstração.
 class EntrarTela extends StatefulWidget {
   const EntrarTela({super.key});
 
@@ -89,6 +92,7 @@ class _EntrarTelaState extends State<EntrarTela> {
                     ),
                     const SizedBox(height: 32),
                     TextFormField(
+                      key: Chaves.campoEmail,
                       controller: _email,
                       decoration: const InputDecoration(labelText: 'E-mail', prefixIcon: Icon(Icons.mail_outline)),
                       keyboardType: TextInputType.emailAddress,
@@ -98,6 +102,7 @@ class _EntrarTelaState extends State<EntrarTela> {
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
+                      key: Chaves.campoSenha,
                       controller: _senha,
                       decoration: InputDecoration(
                         labelText: 'Senha',
@@ -114,7 +119,7 @@ class _EntrarTelaState extends State<EntrarTela> {
                       validator: (v) => obrigatorio(v, 'Senha'),
                     ),
                     const SizedBox(height: 24),
-                    BotaoAcao(texto: 'Entrar', ocupado: _ocupado, aoPressionar: _entrar),
+                    BotaoAcao(key: Chaves.botaoEntrar, texto: 'Entrar', ocupado: _ocupado, aoPressionar: _entrar),
                     const SizedBox(height: 12),
                     TextButton(
                       onPressed: _ocupado

@@ -1,12 +1,13 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../chaves.dart';
 import '../../config.dart';
 import '../../models/documento.dart';
 import '../../services/documentos_service.dart';
 import '../../services/notificacao_service.dart';
+import '../../services/seletor_arquivo.dart';
 import '../../state/sessao.dart';
 import '../../theme/tema.dart';
 import '../../utils/formatacao.dart';
@@ -40,18 +41,9 @@ class _DocumentosTelaState extends State<DocumentosTela> {
   Future<void> _selecionar() async {
     setState(() => _selecionando = true);
     try {
-      final escolhido = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: ArquivoSelecionado.tiposAceitos.keys.toList(),
-      );
-      if (!mounted) return;
+      final arquivo = await context.read<SeletorArquivo>().escolher();
       // Fechar o seletor sem escolher nada não é erro: a tela fica como estava.
-      if (escolhido == null) return;
-
-      final tamanho = await escolhido.length() ?? 0;
-      // Só carrega o conteúdo se o arquivo couber no limite.
-      final bytes = tamanho <= Config.tamanhoMaximoDocumento ? await escolhido.readAsBytes() : null;
-      final arquivo = ArquivoSelecionado(nome: escolhido.name, tamanho: bytes?.length ?? tamanho, bytes: bytes);
+      if (arquivo == null) return;
       if (!mounted) return;
       final problema = validarArquivo(arquivo);
       setState(() {
@@ -217,6 +209,7 @@ class _DocumentosTelaState extends State<DocumentosTela> {
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
+              key: Chaves.botaoSelecionar,
               onPressed: _enviando || _selecionando ? null : _selecionar,
               icon: const Icon(Icons.attach_file),
               label: Text(arquivo == null ? 'Selecionar documento' : 'Trocar documento'),
@@ -241,8 +234,9 @@ class _DocumentosTelaState extends State<DocumentosTela> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(arquivo.nome, maxLines: 2, overflow: TextOverflow.ellipsis),
+                          Text(key: Chaves.arquivoNome, arquivo.nome, maxLines: 2, overflow: TextOverflow.ellipsis),
                           Text(
+                            key: Chaves.arquivoTamanho,
                             formatarTamanho(arquivo.tamanho),
                             style: texto.bodySmall?.copyWith(color: Cores.textoSuave),
                           ),
@@ -266,7 +260,7 @@ class _DocumentosTelaState extends State<DocumentosTela> {
             ],
             if (_enviando) ...[
               const SizedBox(height: 16),
-              LinearProgressIndicator(value: _progresso, minHeight: 6),
+              LinearProgressIndicator(key: Chaves.progressoEnvio, value: _progresso, minHeight: 6),
               const SizedBox(height: 6),
               Text(
                 _progresso == null
@@ -289,6 +283,7 @@ class _DocumentosTelaState extends State<DocumentosTela> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
+                      key: Chaves.mensagemEnvio,
                       _mensagem!,
                       style: TextStyle(color: _resultado == _Resultado.sucesso ? Cores.sucesso : Cores.perigoTexto),
                     ),
@@ -297,7 +292,7 @@ class _DocumentosTelaState extends State<DocumentosTela> {
               ),
             ],
             const SizedBox(height: 16),
-            BotaoAcao(texto: 'Enviar', ocupado: _enviando, aoPressionar: _enviar),
+            BotaoAcao(key: Chaves.botaoEnviar, texto: 'Enviar', ocupado: _enviando, aoPressionar: _enviar),
           ],
         ),
       ),

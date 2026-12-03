@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../chaves.dart';
 import '../perfil/perfil_tela.dart';
 import 'agenda_tela.dart';
 import 'documentos_tela.dart';
@@ -46,11 +47,14 @@ class _InicioInstrutorState extends State<InicioInstrutor> {
           label: 'Veículos',
         ),
         NavigationDestination(
+          key: Chaves.abaDocumentos,
           icon: Icon(Icons.upload_file_outlined),
           selectedIcon: Icon(Icons.upload_file),
           label: 'Documentos',
         ),
-        NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Perfil'),
+        NavigationDestination(
+          key: Chaves.abaPerfil,
+          icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Perfil'),
       ],
     ),
   );
